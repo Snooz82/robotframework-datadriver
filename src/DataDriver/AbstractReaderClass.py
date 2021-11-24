@@ -109,10 +109,14 @@ class AbstractReaderClass(ABC):
         tags = (
             # an empty cell is no tag (else DefaultTags would treat the row as tagged)
             [t.strip() for t in row[self.tags_column_id].split(",") if t.strip()]
-            if self.tags_column_id
+            if self.tags_column_id is not None
             else None
         )
-        documentation = row[self.documentation_column_id] if self.documentation_column_id else None
+        documentation = (
+            row[self.documentation_column_id]
+            if self.documentation_column_id is not None
+            else None
+        )
 
         self.data_table.append(TestCaseData(test_case_name, arguments, tags, documentation))
 
