@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import contextlib
 import importlib
 import inspect
 import re
@@ -1888,31 +1889,33 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
 
     @staticmethod
     def _resolve_template_name(name: str, arguments: dict[str, Any]) -> str:
-        """Replace the variables of the row in the template test name.
+        """Replace the arguments of the row in the template test name.
 
-        Uses Robot Framework's variable resolution, so item access (``${dict}[key]``),
-        extended syntax (``${dict.key}``) and nested items work. Variables that are no
-        argument of the row and inline Python (``${{...}}``) stay unchanged.
+        Item access (``${dict}[key]``) and extended syntax (``${dict.key}``) of an argument
+        are resolved with Robot Framework's variable resolution. Everything else is a plain,
+        case sensitive text replacement of the argument names, like in DataDriver <= 1.11.
         """
         variables = Variables()
         for key, value in arguments.items():
-            try:
+            with contextlib.suppress(DataError):  # no valid name, e.g. from a custom reader
                 variables[key] = value
-            except DataError:  # no valid variable name, e.g. from a custom reader
-                name = name.replace(key, str(value))
         parts = []
         rest = name
         while match := search_variable(rest, identifiers="$", ignore_errors=True):
             parts.append(match.before)
-            try:
-                if match.base.startswith("{"):
-                    raise DataError("inline python is not evaluated")
-                parts.append(variables.replace_string(match.match))
-            except DataError:
-                parts.append(match.match)
+            root = match.base.split(".", 1)[0]
+            accesses_argument = (match.items or "." in match.base) and f"${{{root}}}" in arguments
+            resolved = match.match
+            if accesses_argument and "{" not in match.base:
+                with contextlib.suppress(DataError):
+                    resolved = variables.replace_string(match.match)
+            parts.append(resolved)
             rest = match.after
         parts.append(rest)
-        return "".join(parts)
+        name = "".join(parts)
+        for key, value in arguments.items():
+            name = name.replace(key, str(value))
+        return name
 
     def _replace_test_case_keywords(self):
         self.test.setup = self.template_test.setup
