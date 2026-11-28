@@ -260,6 +260,16 @@ def run_command(cmd: list[str], verbose: bool) -> int:
     return proc.returncode
 
 
+def _source_files() -> set[Path]:
+    """Files below TestCases/, to detect files a run leaves behind."""
+    ignored = {"__pycache__", ".DS_Store"}
+    return {
+        path
+        for path in (ATEST_DIR / "TestCases").rglob("*")
+        if path.is_file() and not ignored.intersection(path.parts)
+    }
+
+
 def run_main(args, outroot: Path) -> bool:
     outputdir = outroot / ("main_pabot" if args.pabot else "main")
     shutil.rmtree(outputdir, ignore_errors=True)
@@ -276,7 +286,9 @@ def run_main(args, outroot: Path) -> bool:
         cmd += ["--console", "dotted"]
     cmd += MAIN_SOURCES
     print(f"\n### main ({'pabot' if args.pabot else 'robot'})")
+    files_before = _source_files()
     rc = run_command(cmd, args.verbose)
+    left_behind = sorted(_source_files() - files_before)
     output = outputdir / "output.xml"
     if not output.is_file():
         print(f"  FAIL no output file {output}")
@@ -292,6 +304,10 @@ def run_main(args, outroot: Path) -> bool:
         print(f"  FAIL {suite.source}: {suite.failed} failed test(s)")
     if rc != 0 and not unexpected:
         print(f"  robot returned rc={rc}, all failures are in suites with known issues")
+    for path in left_behind:
+        print(f"  FAIL the run left a file behind: {path.relative_to(ATEST_DIR).as_posix()}")
+    if left_behind:
+        return False
     if rc >= 250:  # noqa: PLR2004 - robot/pabot framework error, not failing tests
         print(f"  FAIL robot returned rc={rc} (execution error)")
         return False

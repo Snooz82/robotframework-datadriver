@@ -11,7 +11,6 @@ When you fix an issue, remove its marker. A known issue that starts passing is r
 
 | # | Issue | Test | Marker |
 |---|-------|------|--------|
-| 8 | With pabot, the config keyword runs in the dispatching process, but DataDriver removes that process's suite teardown, so files the keyword creates are never deleted (`ConfigKeyword/*test321.csv`). | `TestCases/ConfigKeyword/config_keyword_generate_file.robot` | gitignored |
 
 Other findings, not covered by a test yet:
 
