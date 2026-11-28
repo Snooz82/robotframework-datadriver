@@ -211,6 +211,13 @@ def _rf_version() -> tuple[int, int]:
 def main_known_issues(pabot: bool) -> dict[str, str]:
     """Known issues of the main run for the installed Robot Framework (and pabot mode)."""
     issues = dict(PABOT_KNOWN_ISSUES) if pabot else {}
+    if pabot and sys.platform == "win32":
+        reason = (
+            "Windows + pabot: pict_reader names its temp file after time.monotonic(), which has"
+            " ~15 ms resolution on Windows; parallel processes collide (PermissionError WinError 32)"
+        )
+        issues["TestCases/Defaults/PICT/defaults_pict.robot"] = reason
+        issues["TestCases/Defaults/PICT/pict_arguments.robot"] = reason
     if _rf_version() < (7, 3):
         issues["TestCases/csv_reader_config/reader_by_path.robot"] = (
             "RF < 7.3: DataDriver creates Importer() without logger; importing a reader by path"

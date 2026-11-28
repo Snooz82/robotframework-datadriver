@@ -20,6 +20,7 @@ When you fix an issue, remove its marker. A known issue that starts passing is r
 | 7 | `pabot --testlevelsplit` loses generated tests whose names end with whitespace: the name does not survive the `DYNAMICTESTS` round trip. | 6 suites, see `PABOT_KNOWN_ISSUES` | `PABOT_KNOWN_ISSUES` |
 | 8 | With pabot, the config keyword runs in the dispatching process, but DataDriver removes that process's suite teardown, so files the keyword creates are never deleted (`ConfigKeyword/*test321.csv`). | `TestCases/ConfigKeyword/config_keyword_generate_file.robot` | gitignored |
 | 9 | RF < 7.3: DataDriver creates `Importer("DataReader")` without a logger. Importing a reader by path whose module name is already loaded from another path (e.g. `csv_reader` from site-packages, then `../src/DataDriver/csv_reader.py`) fails with `'NoneType' object has no attribute 'info'`. Only visible with a regular (non-editable) install. | `TestCases/csv_reader_config/reader_by_path.robot` (after `reader_by_filename.robot`) | `main_known_issues()` for RF < 7.3 |
+| 10 | Windows + pabot: `pict_reader` names its temporary file `<model><time.monotonic()>.pictout` in the working directory. On Windows `time.monotonic()` has ~15 ms resolution, so parallel processes use the same file and fail with `PermissionError: [WinError 32]`; the affected processes fall back to the template test. Depends on timing. | `TestCases/Defaults/PICT/*.robot` with pabot on Windows | `main_known_issues()` for pabot on Windows |
 
 Other findings, not covered by a test yet:
 
