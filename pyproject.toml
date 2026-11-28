@@ -40,7 +40,6 @@ dev = [
   "ruff",
   "mypy",
   "flit",
-  "twine",
 ]
 
 [project.urls]

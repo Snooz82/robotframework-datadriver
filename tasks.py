@@ -222,24 +222,36 @@ def clean(c: Context) -> None:
         _remove(path)
 
 
+def _version() -> str:
+    """``__version__`` of the package (flit reads the version from the same place)."""
+    for line in (ROOT / "src" / "DataDriver" / "__init__.py").read_text().splitlines():
+        if line.startswith("__version__"):
+            return line.split("=", 1)[1].strip().strip("\"'")
+    raise RuntimeError("__version__ not found in src/DataDriver/__init__.py")
+
+
 @task
 def build(c: Context) -> None:
-    """Build sdist and wheel with flit and check them with twine."""
+    """Build sdist and wheel with flit."""
     _remove(ROOT / "dist")
     with c.cd(ROOT):
         c.run(f"{PYTHON} -m flit build")
-        c.run(f"{PYTHON} -m twine check dist/*")
 
 
-@task(
-    pre=[build],
-    help={"repository": "twine repository name, e.g. testpypi (default pypi)"},
-)
-def publish(c: Context, repository: str = "pypi") -> None:
-    """Build and upload the package with twine (credentials from your twine config / keyring)."""
-    answer = input(f"Upload dist/* to '{repository}'? [y/N] ")
+@task(help={"repository": "repository name from ~/.pypirc, e.g. testpypi (default: PyPI)"})
+def publish(c: Context, repository: str | None = None) -> None:
+    """Build and upload the package with flit publish.
+
+    Credentials: ~/.pypirc, the keyring, the environment variables FLIT_USERNAME and
+    FLIT_PASSWORD (API token: username __token__), or flit asks for them.
+    """
+    version = _version()
+    answer = input(f"Build and upload version {version} to {repository or 'PyPI'}? [y/N] ")
     if answer.strip().lower() != "y":
         print("Aborted.")
         return
+    _remove(ROOT / "dist")
     with c.cd(ROOT):
-        c.run(f"{PYTHON} -m twine upload --repository {repository} dist/*")
+        # without --repository flit uses PyPI ('pypi' would have to be in ~/.pypirc)
+        option = f" --repository {repository}" if repository else ""
+        c.run(f"{PYTHON} -m flit publish{option}")
