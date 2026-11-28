@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    6
 Library             DataDriver    file=.xlsx    encoding=utf-8
 Library             Collections
 

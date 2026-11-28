@@ -1,0 +1,3 @@
+*** Test Cases ***;@{list};&{dict};${expected_list};${expected_dict}
+Pipe Separated;a|b,c|d;k1=v1|k2=v,2;['a', 'b,c', 'd'];{'k1': 'v1', 'k2': 'v,2'}
+Single Item;a,b;k=v;['a,b'];{'k': 'v'}

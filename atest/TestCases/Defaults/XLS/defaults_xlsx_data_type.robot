@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    10
 Library             DataDriver    defaults_xlsx.xlsx    sheet_name=DataTypes    preserve_xls_types=True
 
 Test Template       Check Variables

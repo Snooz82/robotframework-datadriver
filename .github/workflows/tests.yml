@@ -1,0 +1,184 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PICT_VERSION: v3.7.4
+  PYTHONIOENCODING: utf-8
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install invoke "ruff==0.17.6"
+      - run: invoke lint
+
+  build:
+    name: Build package (flit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install invoke flit twine
+      - run: invoke build
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dist
+          path: dist/
+
+  docs:
+    name: Readme and libdoc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install . invoke
+      - run: invoke docs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: docs
+          path: |
+            Readme.rst
+            doc/DataDriver.html
+            docs/index.html
+
+  atest:
+    name: atest ${{ matrix.os }} / Python ${{ matrix.python }} / RF ${{ matrix.rf }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      # Not every combination: each OS, each Python version and each RF minor version
+      # (last patch release) is covered at least once. Every Python version runs on
+      # both OSes, the oldest and the latest RF run on both OSes.
+      matrix:
+        include:
+          - { os: ubuntu-latest,  python: "3.11", rf: "7.1.1" }
+          - { os: windows-latest, python: "3.11", rf: "7.4.2" }
+          - { os: ubuntu-latest,  python: "3.12", rf: "7.3.2" }
+          - { os: windows-latest, python: "3.12", rf: "7.1.1" }
+          - { os: ubuntu-latest,  python: "3.13", rf: "7.2.2" }
+          - { os: windows-latest, python: "3.13", rf: "7.5.1" }
+          - { os: ubuntu-latest,  python: "3.14", rf: "7.5.1" }
+          - { os: windows-latest, python: "3.14", rf: "7.2.2" }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Set up PICT
+        uses: ./.github/actions/setup-pict
+        with:
+          version: ${{ env.PICT_VERSION }}
+      - name: Install DataDriver and Robot Framework ${{ matrix.rf }}
+        run: >-
+          pip install ".[xls]" "robotframework==${{ matrix.rf }}"
+          robotframework-stacktrace invoke "coverage[toml]"
+      - name: Installed versions
+        run: pip list
+      - name: Acceptance tests
+        run: invoke atest --coverage --outputdir atest/logs
+      - name: Upload coverage data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-atest-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/coverage-robot/cov
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: atest-logs-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/
+          retention-days: 7
+
+  pabot:
+    name: pabot ${{ matrix.os }} / Python ${{ matrix.python }} / RF ${{ matrix.rf }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,  python: "3.14", rf: "7.5.1" }
+          - { os: windows-latest, python: "3.11", rf: "7.5.1" }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Set up PICT
+        uses: ./.github/actions/setup-pict
+        with:
+          version: ${{ env.PICT_VERSION }}
+      - name: Install DataDriver, Robot Framework ${{ matrix.rf }} and pabot
+        run: >-
+          pip install ".[xls]" "robotframework==${{ matrix.rf }}"
+          robotframework-pabot robotframework-stacktrace invoke "coverage[toml]"
+      - name: Acceptance tests with pabot --testlevelsplit
+        run: invoke atest --pabot --no-scenarios --coverage --outputdir atest/logs
+      - name: Upload coverage data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-pabot-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/coverage-pabot/cov
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: pabot-logs-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/
+          retention-days: 7
+
+  coverage:
+    name: Coverage (all jobs combined)
+    needs: [atest, pabot]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install invoke "coverage[toml]"
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: coverage-*
+          path: coverage-data
+      - name: Combine, report and check fail_under
+        run: invoke coverage-report --data-dir coverage-data
+      - name: Upload html report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-report
+          path: coverage_report/
+          retention-days: 14

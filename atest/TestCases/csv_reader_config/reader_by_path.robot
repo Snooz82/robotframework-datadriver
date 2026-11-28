@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    4
 Library             DataDriver    reader_class=../src/DataDriver/csv_reader.py
 ...                     file=tab-csv-file-name.tsv
 ...                     encoding=UTF8

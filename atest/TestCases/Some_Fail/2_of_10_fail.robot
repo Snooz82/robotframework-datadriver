@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    10
 Library             DataDriver    encoding=UTF8
 
 Test Template       Check

@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    4
 Library             DataDriver    defaults_xls.xls
 
 Test Template       Check Variables

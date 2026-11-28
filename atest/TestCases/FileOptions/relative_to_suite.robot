@@ -1,0 +1,16 @@
+*** Settings ***
+Documentation       file= relative to the folder of the suite.
+Metadata            Expected Test Count    2
+Library             DataDriver    file=data/relative.csv    encoding=utf_8
+
+Test Template       Source Should Be
+
+
+*** Test Cases ***
+Template    template
+
+
+*** Keywords ***
+Source Should Be
+    [Arguments]    ${source}
+    Should Be Equal    ${source}    data file

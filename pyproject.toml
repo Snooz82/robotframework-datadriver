@@ -1,6 +1,88 @@
-[tool.black]
-target-version = ['py38']
-line-length = 100
+[build-system]
+requires = ["flit_core >=3.12,<5"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "robotframework-datadriver"
+dynamic = ["version"]
+description = "A library for Data-Driven Testing."
+readme = { file = "Readme.rst", content-type = "text/x-rst" }
+authors = [{ name = "René Rohner(Snooz82)", email = "snooz@posteo.de" }]
+license = "Apache-2.0"
+license-files = ["LICENSE", "COPYRIGHT.txt"]
+requires-python = ">=3.11"
+dependencies = [
+  "robotframework >= 7.1.1, < 8.0",
+  "docutils",
+  "Pygments",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Operating System :: OS Independent",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Testing :: Acceptance",
+  "Framework :: Robot Framework",
+  "Framework :: Robot Framework :: Library",
+]
+
+[project.optional-dependencies]
+xls = ["pandas", "xlrd >= 1.2.0", "openpyxl"]
+dev = [
+  "coverage[toml]",
+  "invoke",
+  "robotframework-pabot",
+  "robotframework-stacktrace",
+  "ruff",
+  "mypy",
+  "flit",
+  "twine",
+]
+
+[project.urls]
+Homepage = "https://github.com/Snooz82/robotframework-datadriver"
+Source = "https://github.com/Snooz82/robotframework-datadriver"
+Issues = "https://github.com/Snooz82/robotframework-datadriver/issues"
+
+[tool.flit.module]
+name = "DataDriver"
+
+[tool.flit.sdist]
+include = ["atest/", "example/", "doc/", "CONTRIBUTION.md", "tasks.py"]
+exclude = ["atest/logs/", "**/__pycache__/", "**/*.pyc"]
+
+[tool.coverage.run]
+# Started in every robot/pabot process via COVERAGE_PROCESS_START (see `invoke atest --coverage`).
+branch = true
+parallel = true
+source_pkgs = ["DataDriver"]
+data_file = "${DATADRIVER_COVERAGE_DIR-.}/cov"
+
+[tool.coverage.paths]
+# Map data from other machines back to src/: installed package (site-packages) and
+# absolute checkout paths, both Linux and Windows.
+source = [
+  "src/DataDriver",
+  "*/site-packages/DataDriver",
+  "*\\site-packages\\DataDriver",
+  "*/src/DataDriver",
+  "*\\src\\DataDriver",
+]
+
+[tool.coverage.report]
+# Combined statement + branch coverage of all CI jobs. CI fails below this value.
+# Raise it when coverage improves (invoke coverage-report prints a hint).
+fail_under = 91.0
+precision = 1
+show_missing = true
+skip_empty = true
+
+[tool.coverage.html]
+directory = "coverage_report/html"
 
 [tool.mypy]
 exclude = [
@@ -9,12 +91,23 @@ exclude = [
 ]
 
 [tool.ruff]
-lint.unfixable = []
+line-length = 100
+target-version = "py311"
 exclude = [
   "atest",
   "example"
 ]
-lint.ignore = [
+
+[tool.ruff.lint.per-file-ignores]
+"tasks.py" = ["T201"]  # console output of invoke tasks
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = false
+
+[tool.ruff.lint]
+unfixable = []
+ignore = [
   "B008",  # do not perform function calls in argument defaults
   "E501",  # line too long
   "N815",  # mixedCase variable in class scope
@@ -27,9 +120,10 @@ lint.ignore = [
   "PLR0913",  # Too many arguments to function call
   "N999",  # Invalid module name:
   "PTH207",  # Replace `glob` with `Path.glob` or `Path.rglob`
+  "PLR0917",  # Too many positional arguments: public keyword signatures
+  "PLC0415",  # import outside top-level: optional/version dependent imports are intended
 ]
-target-version = "py37"
-lint.select = [
+select = [
   "E",
   "F",
   "W",
@@ -49,7 +143,6 @@ lint.select = [
   "INP",
   "PIE",
   "T20",
-  "PYI",
   "PT",
   "RSE",
   "RET",

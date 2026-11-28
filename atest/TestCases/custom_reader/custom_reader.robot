@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    93
 Library             DataDriver    reader_class=TestCases/custom_reader/custom_reader.py    optimize_pabot=equal
 ...                     min=0    max=93
 

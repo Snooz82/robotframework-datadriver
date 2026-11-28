@@ -18,24 +18,23 @@ import re
 import traceback
 from glob import glob
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union  # type: ignore
+from typing import Any  # type: ignore
 
 from robot.api.logger import console  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.model.tags import Tags  # type: ignore
 from robot.model.testsuite import TestSuite  # type: ignore
-from robot.running import ArgumentSpec  # type: ignore
-from robot.running.model import TestCase  # type: ignore
+from robot.running.model import Argument, TestCase  # type: ignore
 from robot.utils.dotdict import DotDict  # type: ignore
 from robot.utils.importer import Importer  # type: ignore
 
+from . import __version__
 from .AbstractReaderClass import AbstractReaderClass  # type: ignore
 from .argument_utils import robot_options  # type: ignore
 from .ReaderConfig import (
     ReaderConfig,  # type: ignore
     TestCaseData,  # type: ignore
 )
-from .search import search_variable  # type: ignore
 from .utils import (  # type: ignore
     Encodings,
     PabotOpt,
@@ -50,8 +49,6 @@ from .utils import (  # type: ignore
     is_same_keyword,
     warn,
 )
-
-__version__ = "1.11.1"
 
 
 class DataDriver:
@@ -73,10 +70,10 @@ class DataDriver:
     which can be used in a test. DataDriver uses the Listener Interface
     Version 3 to manipulate the test cases and creates new test cases based
     on a Data-File that contains the data for Data-Driven Testing. These
-    data file may be .csv , .xls or .xlsx files.
+    data files may be .csv, .xls or .xlsx files.
 
-    Data Driver is also able to cooperate with Microsoft PICT. An Open
-    Source Windows tool for data combination testing. Pict is able to
+    DataDriver is also able to cooperate with Microsoft PICT, an open
+    source tool for data combination testing. PICT is able to
     generate data combinations based on textual model definitions.
     https://github.com/Microsoft/pict
 
@@ -87,7 +84,8 @@ class DataDriver:
     Installation
     ------------
 
-    If you already have Python >= 3.6 with pip installed, you can simply
+    DataDriver requires Python >= 3.11 and Robot Framework >= 7.1.1.
+    If you already have Python with pip installed, you can simply
     run:
 
     ``pip install --upgrade robotframework-datadriver``
@@ -96,9 +94,9 @@ class DataDriver:
     Excel Support
     ~~~~~~~~~~~~~
 
-    For file support of ``xls`` or ``xlsx`` file you need to install the extra XLS or the dependencies.
-    It contains the dependencies of pandas, numpy and xlrd. Just add [XLS] to your installation.
-    New since version 3.6.
+    For ``xls`` or ``xlsx`` files you need to install the extra XLS or its dependencies.
+    It contains the dependencies pandas, xlrd and openpyxl. Just add [XLS] to your installation.
+    New since version 0.3.6.
 
     ``pip install --upgrade robotframework-datadriver[XLS]``
 
@@ -106,15 +104,11 @@ class DataDriver:
     Python 2
     ~~~~~~~~
 
-    or if you have Python 2 and 3 installed in parallel you may use
-
-    ``pip3 install --upgrade robotframework-datadriver``
-
-    DataDriver is compatible with Python 2.7 only in Version 0.2.7.
+    The last version that is compatible with Python 2.7 is 0.2.7.
 
     ``pip install --upgrade robotframework-datadriver==0.2.7``
 
-    Because Python 2.7 is deprecated, there are no new feature to python 2.7 compatible version.
+    Python 2.7 is not supported anymore, so this version does not get any new features or fixes.
 
 
     Table of contents
@@ -152,13 +146,13 @@ class DataDriver:
     .. image:: https://img.youtube.com/vi/RtEUr1i4x3s/0.jpg
        :target: https://www.youtube.com/watch?v=RtEUr1i4x3s
 
-    Brief overview what DataDriver is and how it works at the RoboCon 2020 in Helsiki.
+    Brief overview of what DataDriver is and how it works at the RoboCon 2020 in Helsinki.
 
 
     Alternative approach
     ~~~~~~~~~~~~~~~~~~~~
 
-    DataDriver gives an alternative to the build in data driven approach
+    DataDriver gives an alternative to the built-in data-driven approach
     like:
 
     .. code :: robotframework
@@ -172,7 +166,7 @@ class DataDriver:
         Test Template    Invalid login
 
 
-        *** Test Cases ***       User        Passwort
+        *** Test Cases ***       User        Password
         Right user empty pass    demo        ${EMPTY}
         Right user wrong pass    demo        FooBar
 
@@ -192,18 +186,18 @@ class DataDriver:
             click login button
             Error page should be visible
 
-    This inbuilt approach is fine for a hand full of data and a hand full of
-    test cases. If you have generated or calculated data and specially if
-    you have a variable amount of test case / combinations these robot files
+    This built-in approach is fine for a handful of data and a handful of
+    test cases. If you have generated or calculated data and especially if
+    you have a variable amount of test cases / combinations, these robot files
     become quite a pain. With DataDriver you may write the same test case
-    syntax but only once and deliver the data from en external data file.
+    syntax but only once and deliver the data from an external data file.
 
     One of the rare reasons when Microsoft® Excel or LibreOffice Calc may be
     used in testing… ;-)
 
-    `See example test suite <#example-suite>`__
+    `See example test suite <#example-test-suite>`__
 
-    `See example csv table <#example-csv>`__
+    `See example csv table <#example-data-file>`__
 
 
     How DataDriver Works
@@ -215,12 +209,11 @@ class DataDriver:
     activation it searches for the ``Test Template`` -Keyword to analyze the
     ``[Arguments]`` it has. As a second step, it loads the data from the
     specified data source. Based on the ``Test Template`` -Keyword, DataDriver
-    creates as much test cases as data sets are in the data source.
+    creates as many test cases as there are data sets in the data source.
 
-    In the case that data source is csv (Default)
-    As values for the arguments of the ``Test Template`` -Keyword, DataDriver
-    reads values from the column of the CSV file with the matching name of the
-    ``[Arguments]``.
+    If the data source is a csv file (default), DataDriver reads the values
+    for the arguments of the ``Test Template`` -Keyword from the columns of
+    the CSV file with the matching names of the ``[Arguments]``.
     For each line of the CSV data table, one test case will be created. It
     is also possible to specify test case names, tags and documentation for
     each test case in the specific test suite related CSV file.
@@ -237,7 +230,7 @@ class DataDriver:
     argument (option) which may set the file name or path to the data file.
 
     Without any options set, it loads a .csv file which has the same name
-    and path like the test suite .robot .
+    and path as the test suite .robot file.
 
 
 
@@ -261,19 +254,19 @@ class DataDriver:
     Requirements
     ~~~~~~~~~~~~
 
-    In the Moment there are some requirements how a test
+    At the moment there are some requirements how a test
     suite must be structured so that the DataDriver can get all the
     information it needs.
 
      - only the first test case will be used as a template. All other test
        cases will be deleted.
      - Test cases have to be defined with a
-       ``Test Template`` in Settings secion. Reason for this is,
+       ``Test Template`` in Settings section. Reason for this is,
        that the DataDriver needs to know the names of the test case arguments.
        Test cases do not have named arguments. Keywords do.
      - The keyword which is used as
        ``Test Template`` must be defined within the test suite (in the same
-       \*.robot file). If the keyword which is used as ``Test Template`` is
+       \\*.robot file). If the keyword which is used as ``Test Template`` is
        defined in a ``Resource`` the DataDriver has no access to its
        arguments names.
 
@@ -283,7 +276,7 @@ class DataDriver:
 
     .. code :: robotframework
 
-        ***Settings***
+        *** Settings ***
         Library           DataDriver
         Resource          login_resources.robot
         Suite Setup       Open my Browser
@@ -291,10 +284,10 @@ class DataDriver:
         Test Setup        Open Login Page
         Test Template     Invalid Login
 
-        *** Test Case ***
+        *** Test Cases ***
         Login with user ${username} and password ${password}    Default    UserData
 
-        ***** *Keywords* *****
+        *** Keywords ***
         Invalid login
             [Arguments]    ${username}    ${password}
             Input username    ${username}
@@ -343,8 +336,8 @@ class DataDriver:
     ~~~~~~~~~~~~~~~~~
 
     +-------------+-------------+-------------+-------------+------------------+
-    | \**\* Test  | ${username} | ${password} | [Tags]      | [Documentation]  |
-    | Cases \**\* |             |             |             |                  |
+    | \\**\\* Test  | ${username} | ${password} | [Tags]      | [Documentation]  |
+    | Cases \\**\\* |             |             |             |                  |
     |             |             |             |             |                  |
     +=============+=============+=============+=============+==================+
     | Right user  | demo        | ${EMPTY}    | 1           | This is a test   |
@@ -386,16 +379,16 @@ class DataDriver:
     ~~~~~~~~~~~~~~~~~~~~
 
     In general DataDriver supports any Object that is handed over from the DataReader.
-    However the text based readers for csv, excel and so do support different types as well.
+    However the text based readers for csv, excel and so on support different types as well.
     DataDriver supports Robot Framework® Scalar variables as well as Dictionaries and Lists.
-    It also support python literal evaluations.
+    It also supports python literal evaluations.
 
     Scalar Variables
     ^^^^^^^^^^^^^^^^
 
     The Prefix ``$`` defines that the value in the cell is taken as in Robot Framework® Syntax.
     ``String`` is ``str``, ``${1}`` is ``int`` and ``${None}`` is NoneType.
-    The Prefix only defines the value typ. It can also be used to assign a scalar to a dictionary key.
+    The Prefix only defines the value type. It can also be used to assign a scalar to a dictionary key.
     See example table: ``${user}[id]``
 
 
@@ -405,7 +398,7 @@ class DataDriver:
     Dictionaries can be created in different ways.
 
     One option is, to use the prefix ``&``.
-    If a variable is defined that was (i.e. ``&{dict}``) the cell value is interpreted the same way,
+    If a variable is defined that way (i.e. ``&{dict}``), the cell value is interpreted the same way
     the BuiltIn keyword `Create Dictionary <https://robotframework.org/robotframework/latest/libraries/BuiltIn.html#Create%20Dictionary>`_ would do.
     The arguments here are comma (``,``) separated.
     See example table: ``&{dict}``
@@ -421,7 +414,7 @@ class DataDriver:
     Lists can be created with the prefix ``@`` as comma (``,``) separated list.
     See example table: ``@{list}``
 
-    Be aware that a list with an empty string has to be the cell content `${Empty}`.
+    Be aware that a list with an empty string as only item has to be the cell content ``${Empty}``.
 
     Python Literals
     ^^^^^^^^^^^^^^^
@@ -453,8 +446,8 @@ class DataDriver:
     Accessing Test Data From Robot Variables
     ----------------------------------------
 
-    If neccesary it is possible to access the fetched data tables directly from a Robot Framework® variable.
-    This could be helpfull in Test Setup or in Suite Setup.
+    If necessary it is possible to access the fetched data tables directly from a Robot Framework® variable.
+    This could be helpful in Test Setup or in Suite Setup.
 
     There are three variables available within the Data-Driven Suite:
 
@@ -565,7 +558,7 @@ class DataDriver:
 
     This can be accessed as usual in Robot Framework®.
 
-    ``${DataDriver_DATA_LIST}[2][arguments][\${password}]`` would result in ``mode`` .
+    ``${DataDriver_DATA_LIST}[2][arguments][\\${password}]`` would result in ``mode`` .
 
 
 
@@ -716,11 +709,11 @@ class DataDriver:
     To use Excel file types, you have to install DataDriver with the Extra XLS.
 
     If you want to use Excel based data sources, you may just set the file
-    to the extention or you may point to the correct file. If the extention
+    to the extension or you may point to the correct file. If the extension
     is ".xls" or ".xlsx" DataDriver will interpret it as Excel file.
     You may select the sheet which will be read by the option ``sheet_name``.
     By default it is set to 0 which will be the first table sheet.
-    You may use sheet index (0 is first sheet) or sheet name(case sensitive).
+    You may use sheet index (0 is first sheet) or sheet name (case sensitive).
     XLS interpreter will ignore all other options like encoding, delimiters etc.
 
     .. code :: robotframework
@@ -739,13 +732,13 @@ class DataDriver:
     MS Excel and typed cells
     ^^^^^^^^^^^^^^^^^^^^^^^^
 
-    Microsoft Excel xls or xlsx file have the possibility to type thair data
+    Microsoft Excel xls or xlsx files have the possibility to type their data
     cells. Numbers are typically of the type float. If these data are not
     explicitly defined as text in Excel, pandas will read it as the type
-    that is has in excel. Because we have to work with strings in Robot
+    that it has in Excel. Because we have to work with strings in Robot
     Framework® these data are converted to string. This leads to the
-    situation that a European time value like "04.02.2019" (4th January
-    2019) is handed over to Robot Framework® in Iso time "2019-01-04
+    situation that a European date value like "04.02.2019" (4th February
+    2019) is handed over to Robot Framework® in ISO format "2019-02-04
     00:00:00". This may cause unwanted behavior. To mitigate this risk you
     should define Excel based files explicitly as text within Excel.
 
@@ -771,26 +764,27 @@ class DataDriver:
     Requirements of PICT
     ^^^^^^^^^^^^^^^^^^^^
 
-    -  Path to pict.exe must be set in the %PATH% environment variable.
-    -  Data model file has the file extention ".pict"
-    -  Pict model file must be encoded in UTF-8
+    -  The ``pict`` executable (``pict.exe`` on Windows) must be in the ``PATH`` environment variable.
+       On Linux and macOS PICT can be built from source.
+    -  Data model file has the file extension ".pict"
+    -  PICT model file must be encoded in UTF-8
 
 
     How it works
     ^^^^^^^^^^^^
 
-    If the file option is set to a file with the extention pict, DataDriver
-    will hand over this file to pict.exe and let it automatically generates
-    a file with the extention ".pictout". This file will the be used as data
-    source for the test generation. (It is tab seperated and UTF-8 encoded)
-    Except the file option all other options of the library will be ignored.
+    If the file option is set to a file with the extension pict, DataDriver
+    will hand over this file to pict and let it automatically generate
+    a file with the extension ".pictout". This file will then be used as data
+    source for the test generation. (It is tab separated and UTF-8 encoded)
+    Except ``file`` and ``pict_options``, all other options of the library will be ignored.
 
     .. code :: robotframework
 
         *** Settings ***
         Library    DataDriver    my_model_file.pict
 
-    It is possible to give options to pict with the import argument `pict_options=`.
+    It is possible to give options to pict with the import argument ``pict_options=``.
 
     .. code :: robotframework
 
@@ -832,7 +826,7 @@ class DataDriver:
     .. code :: robotframework
 
         *** Settings ***
-        Library           DataDriver    file=${CURDIR}/FoldersToFind/*/    reader_class=glob_reader    arg_name=\${folder_name}
+        Library           DataDriver    file=${CURDIR}/FoldersToFind/*/    reader_class=glob_reader    arg_name=\\${folder_name}
         Library           OperatingSystem
         Test Template     Test all Files
 
@@ -870,7 +864,7 @@ class DataDriver:
 
 
     -  None(default): Data Driver will search in the test suites folder if a
-       \*.csv file with the same name than the test suite \*.robot file exists
+       \\*.csv file with the same name than the test suite \\*.robot file exists
     -  only file extention: if you just set a file extentions like ".xls" or
        ".xlsx" DataDriver will search
     -  absolute path: If an absolute path to a file is set, DataDriver tries
@@ -908,6 +902,7 @@ class DataDriver:
 
     You may change the CSV Dialect here.
     The dialect option can be one of the following:
+
     - Excel-EU
     - excel
     - excel-tab
@@ -966,14 +961,14 @@ class DataDriver:
     .. code :: robotframework
 
         *** Settings ***
-        Library    DataDriver    my_data_file.csv    dialect=excel_tab
+        Library    DataDriver    my_data_file.csv    dialect=excel-tab
 
 
 
     .. code :: robotframework
 
         *** Settings ***
-        Library    DataDriver    my_data_file.csv    dialect=unix_dialect
+        Library    DataDriver    my_data_file.csv    dialect=unix
 
 
 
@@ -1027,7 +1022,7 @@ class DataDriver:
     ~~~~~~~~~~~~~~~~~~~~~~~
 
     DataReader classes are loaded dynamically into DataDriver while runtime.
-    DataDriver identifies the DataReader to load by the file extantion of the data file or by the option ``reader_class``.
+    DataDriver identifies the DataReader to load by the file extension of the data file or by the option ``reader_class``.
 
 
     Select Reader by File Extension:
@@ -1047,9 +1042,9 @@ class DataDriver:
     .. code :: robotframework
 
         *** Settings ***
-            Library    DataDriver   file=mydata.csv    reader_class=generic_csv_reader    dialect=userdefined   delimiter=\\t    encoding=UTF-8
+        Library    DataDriver    file=mydata.csv    reader_class=generic_csv_reader    dialect=userdefined    delimiter=\\t    encoding=UTF-8
 
-    This will load the class ``generic_csv_reader`` from ``generic_csv_reader.py`` from same folder.
+    This will load the class ``generic_csv_reader`` from ``generic_csv_reader.py`` from the same folder.
 
 
     Create Custom Reader
@@ -1114,7 +1109,7 @@ class DataDriver:
     Selection of Test Cases to Execute
     ----------------------------------
 
-    Because test cases that are created by DataDriver after parsing while execution,
+    Because test cases are created by DataDriver during execution after parsing,
     it is not possible to use some Robot Framework® methods to select test cases.
 
 
@@ -1159,7 +1154,7 @@ class DataDriver:
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
     It is possible to set a list of test case names by using the variable ${DYNAMICTESTS} (plural).
-    This variable must be a string and the list of names must be pipe-seperated (``|``).
+    This variable must be a string and the list of names must be pipe-separated (``|``).
 
     Example:
 
@@ -1195,7 +1190,7 @@ class DataDriver:
 
     Be aware, that in this case it is not allowed to use "``:``" as character in the original output file path.
     If you want to set a full path on windows like ``e:\\myrobottest\\output.xml`` you have to use "``;``"
-    as argument seperator.
+    as argument separator.
 
     Example:
 
@@ -1221,7 +1216,7 @@ class DataDriver:
     See Robot Framework® Userguide_ for more information
     Be aware that the filtering of Robot Framework® itself is done before DataDriver is called.
     This means if the Template test is already filtered out by Robot Framework®, DataDriver can never be called.
-    If you want to use ``--include`` the DataDriver TestSuite should have a ``DefaultTag`` or ``ForceTag`` that
+    If you want to use ``--include`` the DataDriver TestSuite should have ``Test Tags`` (or ``[Tags]`` on the template test) that
     fulfills these requirements.
 
     .. _Userguide: https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#tag-patterns
@@ -1279,9 +1274,9 @@ class DataDriver:
             [Arguments]    ${original_config}
             Log To Console    ${original_config.dialect}                # just a log of the original
             Create File    ${CURDIR}/test321.csv
-            ...    *** Test Cases ***,\${var},\\n123,111,\\n321,222,      # generating file
+            ...    *** Test Cases ***,\\${var},\\n123,111,\\n321,222,      # generating file
             ${new_config}=    Create Dictionary    file=test321.csv     # set file attribute in a dictionary
-            [Return]    ${new_config}                                   # returns {'file': 'test321.csv'}
+            RETURN    ${new_config}                                     # returns {'file': 'test321.csv'}
 
 
 
@@ -1294,16 +1289,16 @@ class DataDriver:
     Use ``--pabotlib`` to enable that.
 
     When using pabot like this, DataDriver automatically splits the amount of test cases into nearly same sized groups.
-    Is uses the processes count from pabot to calculate the groups.
+    It uses the processes count from pabot to calculate the groups.
     When using 8 processes with 100 test cases you will get 8 groups of tests with the size of 12 to 13 tests.
     These 8 groups are then executed as one block with 8 processes.
     This reduces a lot of overhead with Suite Setup and Teardown.
 
     You can switch between three modes:
 
-    - ``Equal``: means it creates equal sizes groups
-    - ``Binary``: is more complex. it created a decreasing size of containers to support better balancing.
-    - ``Atomic``: it does not group tests at all and runs really each test case in a separate thread.
+    - ``Equal``: means it creates equal sized groups
+    - ``Binary``: is more complex. It creates containers of decreasing size to support better balancing.
+    - ``Atomic``: it does not group tests at all and runs each test case in a separate process.
 
     This can be set by ``optimize_pabot`` in Library import.
 
@@ -1337,6 +1332,7 @@ class DataDriver:
         P16: 40
 
     """
+
     # endregion
 
     ROBOT_LIBRARY_DOC_FORMAT = "reST"
@@ -1346,8 +1342,8 @@ class DataDriver:
 
     def __init__(
         self,
-        file: Optional[str] = None,
-        encoding: Union[Encodings, Any] = Encodings.cp1252,
+        file: str | None = None,
+        encoding: Encodings | Any = Encodings.cp1252,
         dialect: str = "Excel-EU",
         delimiter: str = ";",
         quotechar: str = '"',
@@ -1356,15 +1352,15 @@ class DataDriver:
         skipinitialspace: bool = False,
         lineterminator: str = "\r\n",
         *,
-        sheet_name: Union[str, int] = 0,
-        reader_class: Optional[Union[AbstractReaderClass, str]] = None,
+        sheet_name: str | int = 0,
+        reader_class: AbstractReaderClass | str | None = None,
         file_search_strategy: str = "PATH",
         file_regex: str = r"(?i)(.*?)(\.csv)",
-        include: Optional[str] = None,
-        exclude: Optional[str] = None,
+        include: str | None = None,
+        exclude: str | None = None,
         handle_template_tags: TagHandling = TagHandling.UnsetTags,
         listseperator: str = ",",
-        config_keyword: Optional[str] = None,
+        config_keyword: str | None = None,
         optimize_pabot: PabotOpt = PabotOpt.Equal,
         **kwargs: Any,
     ):
@@ -1451,7 +1447,7 @@ It can be configured how the tags of the template test will be added to the data
 List Separator
 ^^^^^^^^^^^^^^
 
-Defines how list values or dictionary values are seperated.
+Defines how list values or dictionary values are separated.
 
 
 Config Keyword
@@ -1507,7 +1503,7 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         self.reader_config = ReaderConfig(**self.config_dict)
         self.suite_name = None
         self.suite_source = None
-        self.template_test: Optional[TestCase] = None
+        self.template_test: TestCase | None = None
         self.template_keyword = None
         self.data_table = None
         self.data_table_dict = DotDict()
@@ -1868,35 +1864,17 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
             lineno=self.template_keyword.lineno,
         )
 
-    def _get_template_arguments(self) -> Union[List[Any], Dict[str, Any]]:
-        is_rf_7 = isinstance(self.template_keyword.args, ArgumentSpec)
-        try:
-            from robot.running.model import Argument    # handling new RF 7.0.1 #5000
-        except ImportError:
-            class Argument(tuple):
-                def __new__(cls, name, value):
-                    return tuple.__new__(cls, (name, value))
-        if is_rf_7:
-            keyword_arguments = []
-            for arg in self.template_keyword.args:
-                arg_name = f"${{{arg.name}}}"
-                if arg_name in self.test_case_data.arguments:
-                    keyword_arguments.append(Argument(arg.name, self.test_case_data.arguments[arg_name]))
-                elif arg.required:
-                    raise ValueError(f"Unassigned requiered argument detected: {arg_name}.")
-            return keyword_arguments
-        return_arguments = []
+    def _get_template_arguments(self) -> list[Argument]:
+        keyword_arguments = []
         for arg in self.template_keyword.args:
-            if isinstance(arg, str):
-                variable_match = search_variable(arg)
-                arg_name = variable_match.name
-            else:
-                raise TypeError(f"Unknown argument type: {type(arg)} (DataDriver.py)")
+            arg_name = f"${{{arg.name}}}"
             if arg_name in self.test_case_data.arguments:
-                return_arguments.append(self.test_case_data.arguments[arg_name])
-            else:
-                raise ValueError(f"Unassigned argument detected: {arg_name}.")
-        return return_arguments
+                keyword_arguments.append(
+                    Argument(arg.name, self.test_case_data.arguments[arg_name])
+                )
+            elif arg.required:
+                raise ValueError(f"Unassigned required argument detected: {arg_name}.")
+        return keyword_arguments
 
     def _add_test_case_tags(self):
         if isinstance(self.test_case_data.tags, list):

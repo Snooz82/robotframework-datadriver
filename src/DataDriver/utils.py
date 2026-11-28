@@ -1,7 +1,7 @@
 import math
 import re
 from enum import Enum, auto
-from typing import Any, List
+from typing import Any
 
 from robot.api import logger  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
@@ -140,9 +140,9 @@ class PabotOpt(Enum):
     """
     You can switch Pabot --testlevelsplit between three modes:
 
-    - Equal: means it creates equal sizes groups
-    - Binary: is more complex. it created a decreasing size of containers to support better balancing.
-    - Atomic: it does not group tests at all and runs really each test case in a separate thread.
+    - Equal: means it creates equal sized groups
+    - Binary: is more complex. It creates containers of decreasing size to support better balancing.
+    - Atomic: it does not group tests at all and runs each test case in a separate process.
 
     See `Pabot and DataDriver <#pabot-and-datadriver>`__ for more details.
 
@@ -161,7 +161,7 @@ class TagHandling(Enum):
     - ForceTags: Will add all tags of the template test to all data-driven test cases.
     - UnsetTags: Will add only these tags from template test to the tests, that are not assigned to any of the test cases.
     - DefaultTags: Will only add tags to data-driven test if no tag is set on that test.
-    - NoTags: Will not add any tags from the template to date-driven tests.
+    - NoTags: Will not add any tags from the template to data-driven tests.
 
     """
 
@@ -218,7 +218,7 @@ def _get_normalized_keyword(keyword: str):
     return keyword.lower().replace(" ", "").replace("_", "")
 
 
-def binary_partition_test_list(test_list: List, process_count: int):
+def binary_partition_test_list(test_list: list, process_count: int):
     fractions = equally_partition_test_list(test_list, process_count)
     return_list = []
     for _i in range(int(math.sqrt(len(test_list) // process_count))):
@@ -238,7 +238,7 @@ def _partition_second_half(fractions):
     return first, second
 
 
-def equally_partition_test_list(test_list: List, fraction_count: int):
+def equally_partition_test_list(test_list: list, fraction_count: int):
     quotient, remainder = divmod(len(test_list), fraction_count)
     return [
         test_list[i * quotient + min(i, remainder) : (i + 1) * quotient + min(i + 1, remainder)]
