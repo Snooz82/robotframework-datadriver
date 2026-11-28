@@ -26,8 +26,10 @@ class rerunfailed(SuiteVisitor):
             # A list variable keeps every name as own item (a scalar with several values
             # would be joined to one string). Names are escaped, because the values of
             # a variable are resolved like in a *** Variables *** section.
+            # Not ${DYNAMICTESTS}: that variable disables the pabot --testlevelsplit
+            # distribution, because DataDriver uses it to select the tests of a pabot worker.
             dynamic_tests = Variable(
-                name="@{DYNAMICTESTS}",
+                name="@{DATADRIVER_RERUN_TESTS}",
                 value=tuple(escape(name) for name in self._failed_tests),
             )
             suite.resource.variables.append(dynamic_tests)

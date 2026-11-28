@@ -95,7 +95,7 @@ jobs:
       - name: Install DataDriver and Robot Framework ${{ matrix.rf }}
         run: >-
           pip install ".[xls]" "robotframework==${{ matrix.rf }}"
-          robotframework-stacktrace invoke "coverage[toml]"
+          robotframework-pabot robotframework-stacktrace invoke "coverage[toml]"
       - name: Installed versions
         run: pip list
       - name: Acceptance tests

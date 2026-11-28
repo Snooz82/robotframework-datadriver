@@ -44,6 +44,7 @@ from .utils import (  # type: ignore
     equally_partition_test_list,
     error,
     get_filter_dynamic_test_names,
+    get_filter_rerun_test_names,
     get_variable_value,
     is_pabot_dry_run,
     is_same_keyword,
@@ -1580,18 +1581,23 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         temp_test_list = []
         temp_data_table = []
         dynamic_test_list = get_filter_dynamic_test_names()
+        rerun_test_list = get_filter_rerun_test_names()
         for self.test_case_data in self.data_table:  # noqa: B020
             if self._included_by_tags() and self._not_excluded_by_tags():
                 self._create_test_from_template()
-                if (
-                    dynamic_test_list is None
-                    or f"{self.test.parent.name}.{self.test.name}" in dynamic_test_list
-                    or self.test.longname in dynamic_test_list
-                ):
+                if self._test_in(dynamic_test_list) and self._test_in(rerun_test_list):
                     temp_test_list.append(self.test)
                     temp_data_table.append(self.test_case_data)
         self.data_table = temp_data_table
         return temp_test_list
+
+    def _test_in(self, test_names: list[str] | None) -> bool:
+        """True if no selection is given or the current test is selected by its name."""
+        return (
+            test_names is None
+            or f"{self.test.parent.name}.{self.test.name}" in test_names
+            or self.test.longname in test_names
+        )
 
     def _included_by_tags(self):
         if self.include and isinstance(self.test_case_data.tags, list):

@@ -188,6 +188,16 @@ def error(msg: Any, html: bool = False):
     logger.error(msg, html)
 
 
+def get_filter_rerun_test_names():
+    """Names of the tests selected by the DataDriver.rerunfailed prerunmodifier, or None.
+
+    rerunfailed uses its own variable and not ${DYNAMICTESTS}, because ${DYNAMICTESTS}
+    tells DataDriver that it already runs inside a pabot worker (no further splitting).
+    """
+    rerun_tests = get_variable_value("${DATADRIVER_RERUN_TESTS}")
+    return None if rerun_tests is None else list(rerun_tests)
+
+
 def get_filter_dynamic_test_names():
     dynamic_test_list = get_variable_value("${DYNAMICTESTS}")
     if isinstance(dynamic_test_list, str):

@@ -62,6 +62,10 @@ class Step:
     expected: dict[str, int]
     expected_failed: int = 0
     rebot: bool = False
+    pabot: bool = False
+    """Run with pabot --testlevelsplit --pabotlib instead of robot."""
+    min_pabot_queues: int = 0
+    """Tests must be spread over at least this many pabot queue items (tag pabot-queue:<n>)."""
 
 
 @dataclass
@@ -163,6 +167,32 @@ SCENARIOS: list[Scenario] = [
         "tasks",
         "DataDriver generates tasks in RPA mode (robot --rpa)",
         [Step(["--rpa"], [_s("tasks.robot")], {_s("tasks.robot"): 3})],
+    ),
+    Scenario(
+        "rerunfailed_pabot",
+        "DataDriver.rerunfailed with pabot --testlevelsplit still distributes the failed tests",
+        [
+            Step(
+                ["--output", "original.xml"],
+                [_s("rerun_failed.robot")],
+                {_s("rerun_failed.robot"): 10},
+                expected_failed=3,
+            ),
+            Step(
+                [
+                    "--prerunmodifier",
+                    "DataDriver.rerunfailed;{outputdir}/original.xml",
+                    "--variable",
+                    "FIXED:True",
+                    "--output",
+                    "rerun.xml",
+                ],
+                [_s("rerun_failed.robot")],
+                {_s("rerun_failed.robot"): 3},
+                pabot=True,
+                min_pabot_queues=2,
+            ),
+        ],
     ),
     Scenario(
         "rerunfailed",
@@ -297,6 +327,15 @@ def run_main(args, outroot: Path) -> bool:
     return not unexpected and report.ok
 
 
+def _pabot_queues(output: Path) -> set[str]:
+    from robot.api import ExecutionResult
+
+    queues = set()
+    for test in ExecutionResult(str(output)).suite.all_tests:
+        queues.update(str(tag) for tag in test.tags if str(tag).startswith("pabot-queue:"))
+    return queues
+
+
 def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
     outputdir = outroot / f"scenario_{scenario.name}"
     shutil.rmtree(outputdir, ignore_errors=True)
@@ -306,6 +345,11 @@ def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
         step_args = _fmt(step.args, outputdir)
         if step.rebot:
             cmd = [sys.executable, "-m", "robot.rebot", "-d", str(outputdir), *step_args]
+        elif step.pabot:
+            cmd = [
+                sys.executable, "-m", "pabot.pabot", "--testlevelsplit", "--pabotlib",
+                "--processes", "2", "-d", str(outputdir), *COMMON_ARGS, *step_args, *step.sources,
+            ]  # fmt: skip
         else:
             console = [] if args.verbose else ["--console", "dotted"]
             cmd = [
@@ -327,6 +371,12 @@ def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
         if not step.rebot and rc != step.expected_failed:
             print(f"  FAIL step {index}: expected rc={step.expected_failed}, got rc={rc}")
             ok = False
+        if step.min_pabot_queues:
+            queues = _pabot_queues(output)
+            print(f"  tests ran in {len(queues)} pabot queue item(s): {sorted(queues)}")
+            if len(queues) < step.min_pabot_queues:
+                print(f"  FAIL step {index}: expected at least {step.min_pabot_queues} queue items")
+                ok = False
         ok = ok and report.ok
     return ok
 
