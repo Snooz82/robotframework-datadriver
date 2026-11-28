@@ -5,6 +5,7 @@ from pathlib import Path
 
 from robot.api import ExecutionResult, ResultVisitor, SuiteVisitor  # type: ignore
 from robot.running.resourcemodel import Variable  # type: ignore
+from robot.utils import escape  # type: ignore
 
 
 class rerunfailed(SuiteVisitor):
@@ -22,7 +23,13 @@ class rerunfailed(SuiteVisitor):
             suite.tests.clear()
             return
         if self._suite_is_data_driven(suite):
-            dynamic_tests = Variable("${DYNAMICTESTS}", self._failed_tests, suite.source)
+            # A list variable keeps every name as own item (a scalar with several values
+            # would be joined to one string). Names are escaped, because the values of
+            # a variable are resolved like in a *** Variables *** section.
+            dynamic_tests = Variable(
+                name="@{DYNAMICTESTS}",
+                value=tuple(escape(name) for name in self._failed_tests),
+            )
             suite.resource.variables.append(dynamic_tests)
         else:
             suite.tests = [

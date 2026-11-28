@@ -193,10 +193,6 @@ SCENARIOS: list[Scenario] = [
                 rebot=True,
             ),
         ],
-        known_issue=(
-            "rerunfailed sets ${DYNAMICTESTS} as scalar with several values. Robot Framework joins"
-            " them with spaces to one string, so no generated test matches."
-        ),
     ),
 ]
 
