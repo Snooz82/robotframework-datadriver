@@ -1,0 +1,4 @@
+Operation: Create, Read, Update, Delete, Copy, Move, Rename, Archive, Restore, Export
+Object:    Customer, Supplier, Invoice, Order, Shipment, Product, Warehouse, Contract, Payment, Account
+Platform:  WindowsServer, Ubuntu, RedHat, MacOS, Android, iOS
+Locale:    de_DE, en_US, fi_FI, fr_FR, ja_JP
