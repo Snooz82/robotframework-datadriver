@@ -63,17 +63,20 @@ source_pkgs = ["DataDriver"]
 data_file = "${DATADRIVER_COVERAGE_DIR-.}/cov"
 
 [tool.coverage.paths]
-# CI tests the installed package: map site-packages (Linux + Windows) back to src/
+# Map data from other machines back to src/: installed package (site-packages) and
+# absolute checkout paths, both Linux and Windows.
 source = [
   "src/DataDriver",
   "*/site-packages/DataDriver",
   "*\\site-packages\\DataDriver",
+  "*/src/DataDriver",
+  "*\\src\\DataDriver",
 ]
 
 [tool.coverage.report]
 # Combined statement + branch coverage of all CI jobs. CI fails below this value.
 # Raise it when coverage improves (invoke coverage-report prints a hint).
-fail_under = 90.0
+fail_under = 91.0
 precision = 1
 show_missing = true
 skip_empty = true
