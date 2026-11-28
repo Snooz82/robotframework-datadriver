@@ -247,6 +247,55 @@ SCENARIOS: list[Scenario] = [
             ),
         ],
     ),
+    Scenario(
+        "rerunfailed_other_sources",
+        "DataDriver.rerunfailed works if the re-run has other sources (other top suite name)",
+        [
+            Step(
+                ["--output", "folder.xml"],
+                [_s("rerun_same_name")],
+                {_s("rerun_same_name/first/dd.robot"): 2, _s("rerun_same_name/second/dd.robot"): 2},
+                expected_failed=2,
+            ),
+            # fewer sources: top suite 'First' instead of 'Rerun Same Name'
+            Step(
+                [
+                    "--prerunmodifier",
+                    "DataDriver.rerunfailed;{outputdir}/folder.xml",
+                    "--variable",
+                    "FIXED:True",
+                    "--output",
+                    "rerun_first.xml",
+                ],
+                [_s("rerun_same_name/first")],
+                {_s("rerun_same_name/first/dd.robot"): 1, _s("rerun_same_name/first/plain.robot"): 1},
+            ),
+            Step(
+                ["--output", "first.xml"],
+                [_s("rerun_same_name/first")],
+                {_s("rerun_same_name/first/dd.robot"): 2, _s("rerun_same_name/first/plain.robot"): 2},
+                expected_failed=2,
+            ),
+            # more sources: top suite 'Rerun Same Name' instead of 'First'
+            Step(
+                [
+                    "--prerunmodifier",
+                    "DataDriver.rerunfailed;{outputdir}/first.xml",
+                    "--variable",
+                    "FIXED:True",
+                    "--output",
+                    "rerun_folder.xml",
+                ],
+                [_s("rerun_same_name")],
+                {
+                    _s("rerun_same_name/first/dd.robot"): 1,
+                    _s("rerun_same_name/first/plain.robot"): 1,
+                    _s("rerun_same_name/second/dd.robot"): 0,
+                    _s("rerun_same_name/second/plain.robot"): 0,
+                },
+            ),
+        ],
+    ),
 ]
 
 
