@@ -1765,12 +1765,15 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         return True
 
     def _search_file_from_regex(self):
-        file = Path(self.reader_config.file)
-        if file.is_dir():
-            for filename in Path().iterdir():
-                if re.match(self.reader_config.file_regex, str(filename)):
-                    self.reader_config.file = str(file / filename)
-                    break
+        folder = Path(self.reader_config.file)
+        if folder.is_dir():
+            for path in sorted(folder.iterdir()):
+                if path.is_file() and re.match(self.reader_config.file_regex, path.name):
+                    self.reader_config.file = str(path)
+                    return
+            raise FileNotFoundError(
+                f"No file in '{folder}' matches file_regex '{self.reader_config.file_regex}'."
+            )
 
     def _handle_pabot(self, test_list):
         if (
