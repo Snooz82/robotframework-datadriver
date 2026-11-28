@@ -1,5 +1,5 @@
 *** Settings ***
-Library             DataDriver    file=${CURDIR}    reader_class=generic_csv_reader    file_search_strategy=regex    file_regex=(?i)(.*?)(\\.pictout)    dialect=userdefined    delimiter=\t    encoding=UTF-8
+Library             DataDriver    file=${CURDIR}    file_search_strategy=regex    file_regex=(?i)(.*?)(\\.csv)
 Resource            login_resources.robot
 
 Suite Setup         Open my Browser

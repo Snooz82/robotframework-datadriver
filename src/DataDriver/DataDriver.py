@@ -235,6 +235,9 @@ class DataDriver:
     Without any options set, it loads a .csv file which has the same name
     and path as the test suite .robot file.
 
+    Runnable examples are in the `example folder <https://github.com/Snooz82/robotframework-datadriver/tree/main/example>`_
+    of the repository. Its README describes the prerequisites.
+
 
 
     **Example:**
