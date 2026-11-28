@@ -10,6 +10,7 @@ Steps:
 - install DataDriver editable from source together with all dev requirements `pip install -e ".[xls,dev]"`
 - all development actions are [invoke](https://www.pyinvoke.org/) tasks, see `invoke --list`:
   - `invoke lint` (ruff check + format check), `invoke format` (apply ruff fixes and formatting)
+  - `invoke typecheck` (mypy on the package and on `atest/typing` against the installed package)
   - `invoke readme`, `invoke libdoc`, `invoke docs` (both)
   - `invoke atest`, `invoke atest --pabot`
   - `invoke build`, `invoke publish`, `invoke clean`

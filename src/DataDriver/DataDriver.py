@@ -1356,7 +1356,7 @@ class DataDriver:
         lineterminator: str = "\r\n",
         *,
         sheet_name: str | int = 0,
-        reader_class: AbstractReaderClass | str | None = None,
+        reader_class: type[AbstractReaderClass] | str | None = None,
         file_search_strategy: str = "PATH",
         file_regex: str = r"(?i)(.*?)(\.csv)",
         include: str | None = None,
@@ -1507,7 +1507,7 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         self.suite_name = None
         self.suite_source = None
         self.template_test: TestCase | None = None
-        self.template_keyword = None
+        self.template_keyword: Any = None
         self.data_table = None
         self.data_table_dict = DotDict()
         self.test_case_data = TestCaseData()
