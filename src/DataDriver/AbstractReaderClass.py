@@ -113,9 +113,7 @@ class AbstractReaderClass(ABC):
             else None
         )
         documentation = (
-            row[self.documentation_column_id]
-            if self.documentation_column_id is not None
-            else None
+            row[self.documentation_column_id] if self.documentation_column_id is not None else None
         )
 
         self.data_table.append(TestCaseData(test_case_name, arguments, tags, documentation))
