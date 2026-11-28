@@ -127,9 +127,8 @@ class AbstractReaderClass(ABC):
                     for var in (str(variable_value).split(self.list_separator))
                 ]
         elif variable_match.is_dict_variable():
-            variable_value = built_in.create_dictionary(
-                *(str(variable_value).split(self.list_separator))
-            )
+            dict_items = str(variable_value).split(self.list_separator) if variable_value else []
+            variable_value = built_in.create_dictionary(*dict_items)
         if "." in base:  # is dot notated advanced variable dictionary ${dict.key.subkey}
             base, *items = base.split(".")
             variable_value = self._update_argument_dict(arguments, base, items, variable_value)
