@@ -227,11 +227,6 @@ SCENARIOS: list[Scenario] = [
 ]
 
 
-def _rf_version() -> tuple[int, int]:
-    from robot.version import VERSION
-
-    major, minor = VERSION.split(".")[:2]
-    return int(major), int("".join(ch for ch in minor if ch.isdigit()) or 0)
 
 
 def main_known_issues(pabot: bool) -> dict[str, str]:
@@ -244,12 +239,6 @@ def main_known_issues(pabot: bool) -> dict[str, str]:
         )
         issues["TestCases/Defaults/PICT/defaults_pict.robot"] = reason
         issues["TestCases/Defaults/PICT/pict_arguments.robot"] = reason
-    if _rf_version() < (7, 3):
-        issues["TestCases/csv_reader_config/reader_by_path.robot"] = (
-            "RF < 7.3: DataDriver creates Importer() without logger; importing a reader by path"
-            " whose module name is already loaded from another path fails with"
-            " \"'NoneType' object has no attribute 'info'\""
-        )
     return issues
 
 
