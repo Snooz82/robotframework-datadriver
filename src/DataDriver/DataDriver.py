@@ -20,6 +20,7 @@ from glob import glob
 from pathlib import Path
 from typing import Any  # type: ignore
 
+from robot.api import logger as robot_logger  # type: ignore
 from robot.api.logger import console  # type: ignore
 from robot.errors import DataError  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
@@ -1689,7 +1690,8 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
     def _get_reader_class_from_path(file_name: Path):
         debug(f"[ DataDriver ] Loading Reader from file {file_name}")
         abs_path = str(file_name.resolve())
-        importer = Importer("DataReader")
+        # RF < 7.3 needs a logger when it replaces an already imported module
+        importer = Importer("DataReader", logger=robot_logger)
         debug(f"[ DataDriver ] Reader path: {abs_path}")
         reader = importer.import_class_or_module_by_path(abs_path)
         if not inspect.isclass(reader):
@@ -1699,7 +1701,8 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
 
     @staticmethod
     def _get_reader_class_from_module(reader_name):
-        importer = Importer("DataReader")
+        # RF < 7.3 needs a logger when it replaces an already imported module
+        importer = Importer("DataReader", logger=robot_logger)
         debug(f"[ DataDriver ] Reader Module: {reader_name}")
         reader = importer.import_class_or_module(str(reader_name))
         if not inspect.isclass(reader):
