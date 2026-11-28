@@ -55,6 +55,8 @@ class Step:
     """Run with pabot --testlevelsplit --pabotlib instead of robot."""
     min_pabot_queues: int = 0
     """Tests must be spread over at least this many pabot queue items (tag pabot-queue:<n>)."""
+    expected_errors: list[str] = field(default_factory=list)
+    """Texts that must be contained in the execution errors of the output (e.g. listener errors)."""
 
 
 @dataclass
@@ -180,6 +182,37 @@ SCENARIOS: list[Scenario] = [
                 {_s("rerun_failed.robot"): 3},
                 pabot=True,
                 min_pabot_queues=2,
+            ),
+        ],
+    ),
+    Scenario(
+        "optimize_pabot_override",
+        "${DATADRIVER_OPTIMIZE_PABOT} overrides optimize_pabot of the Library import",
+        [
+            # import says Equal (2 queue items with 2 processes), Atomic: 1 item per test
+            Step(
+                ["--variable", "DATADRIVER_OPTIMIZE_PABOT:atomic", "--output", "atomic.xml"],
+                [_s("optimize_pabot_override.robot")],
+                {_s("optimize_pabot_override.robot"): 6},
+                pabot=True,
+                min_pabot_queues=6,
+            ),
+            # invalid value: DataDriver fails, the template test is not replaced and fails
+            Step(
+                ["--variable", "DATADRIVER_OPTIMIZE_PABOT:Binery", "--output", "invalid.xml"],
+                [_s("optimize_pabot_override.robot")],
+                {_s("optimize_pabot_override.robot"): 1},
+                expected_failed=1,
+                pabot=True,
+                expected_errors=["Invalid value 'Binery' of ${DATADRIVER_OPTIMIZE_PABOT}"],
+            ),
+            # an invalid value also fails a run without pabot
+            Step(
+                ["--variable", "DATADRIVER_OPTIMIZE_PABOT:", "--output", "invalid_robot.xml"],
+                [_s("optimize_pabot_override.robot")],
+                {_s("optimize_pabot_override.robot"): 1},
+                expected_failed=1,
+                expected_errors=["Invalid value '' of ${DATADRIVER_OPTIMIZE_PABOT}"],
             ),
         ],
     ),
@@ -406,6 +439,12 @@ def _pabot_queues(output: Path) -> set[str]:
     return queues
 
 
+def _execution_errors(output: Path) -> list[str]:
+    from robot.api import ExecutionResult
+
+    return [message.message for message in ExecutionResult(str(output)).errors.messages]
+
+
 def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
     outputdir = outroot / f"scenario_{scenario.name}"
     shutil.rmtree(outputdir, ignore_errors=True)
@@ -441,6 +480,12 @@ def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
         if not step.rebot and rc != step.expected_failed:
             print(f"  FAIL step {index}: expected rc={step.expected_failed}, got rc={rc}")
             ok = False
+        if step.expected_errors:
+            errors = _execution_errors(output)
+            for expected_error in step.expected_errors:
+                if not any(expected_error in message for message in errors):
+                    print(f"  FAIL step {index}: no execution error contains {expected_error!r}")
+                    ok = False
         if step.min_pabot_queues:
             queues = _pabot_queues(output)
             print(f"  tests ran in {len(queues)} pabot queue item(s): {sorted(queues)}")

@@ -49,6 +49,7 @@ from .utils import (  # type: ignore
     error,
     get_filter_dynamic_test_names,
     get_filter_rerun_test_names,
+    get_optimize_pabot,
     get_variable_value,
     is_pabot_dry_run,
     is_same_keyword,
@@ -1354,6 +1355,52 @@ class DataDriver:
         P15: 39
         P16: 40
 
+
+    Choose the mode for the whole run:
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    Which mode fits best often depends on the run (number of processes, machine, test duration)
+    and not on the suite. Set the variable ``${DATADRIVER_OPTIMIZE_PABOT}`` when you start pabot
+    to use one mode for all DataDriver suites of the run:
+
+    .. code ::
+
+        pabot --testlevelsplit --pabotlib --variable DATADRIVER_OPTIMIZE_PABOT:Binary tests
+
+    ``${DATADRIVER_OPTIMIZE_PABOT}`` is a global override: it wins over ``optimize_pabot`` in the
+    Library import of every suite. Allowed values are ``Equal``, ``Binary`` and ``Atomic``
+    (case-insensitive). Any other value, also an empty one, fails every DataDriver suite,
+    also in a run without pabot.
+
+
+    Choose the mode per suite with your own variable:
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    If only some suites shall follow the run, use your own variable in the Library import of
+    these suites and give it a default value. Suites without that variable keep their own mode.
+
+    .. code :: robotframework
+
+        *** Settings ***
+        Library          DataDriver    optimize_pabot=${PABOT_MODE}
+
+        *** Variables ***
+        ${PABOT_MODE}    Equal
+
+    .. code ::
+
+        pabot --testlevelsplit --pabotlib --variable PABOT_MODE:Atomic tests
+
+    The default value can also be defined once in a resource file or variable file that the
+    suites import.
+
+    The mode of a suite is taken from (first match wins):
+
+    1. ``${DATADRIVER_OPTIMIZE_PABOT}``
+    2. ``optimize_pabot`` in the Library import (directly or by your own variable),
+       or returned by the ``config_keyword``
+    3. the default ``Equal``
+
     """
 
     # endregion
@@ -1483,6 +1530,9 @@ Optimize Pabot
 ^^^^^^^^^^^^^^
 
 When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit`` to be faster.
+Modes: ``Equal`` (default), ``Binary`` or ``Atomic``.
+The variable ``${DATADRIVER_OPTIMIZE_PABOT}`` overrides it for the whole run,
+see section *Pabot and DataDriver* in the introduction.
 
         """
         # endregion
@@ -1524,6 +1574,7 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         )
 
         self.reader_config = ReaderConfig(**self.config_dict)
+        self.optimize_pabot = optimize_pabot
         self.suite_name = None
         self.suite_source = None
         self.template_test: TestCase | None = None
@@ -1543,6 +1594,8 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
             self.suite_name = suite.longname
             self.template_test = suite.tests[0]
             self._update_config()
+            # read here, so an invalid value fails every run, not only the pabot dispatcher
+            self.optimize_pabot = get_optimize_pabot(self.reader_config.optimize_pabot)
             self.suite_source = suite.source
             self._create_data_table()
             debug("[ DataDriver ] data Table created")
@@ -1825,7 +1878,7 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         return True
 
     def _create_pabot_queue(self, pabot_process_count, pabotlib, test_list):
-        pabot_opt = self.reader_config.optimize_pabot
+        pabot_opt = self.optimize_pabot
         if pabot_opt == PabotOpt.Atomic:
             self._add_test_to_pabot_queue(pabotlib, test_list)
         else:
