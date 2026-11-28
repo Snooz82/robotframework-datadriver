@@ -24,5 +24,4 @@ When you fix an issue, remove its marker. A known issue that starts passing is r
 
 Other findings, not covered by a test yet:
 
-- `DataDriver.py` contains an invalid escape sequence `'\*'` in a non-raw docstring, which raises `SyntaxWarning` on Python 3.12+.
 - Pre-existing `failing` suites: `Some_Fail/2_of_10_fail.robot` (fails on purpose) and `Timeouts/timeout.robot`.

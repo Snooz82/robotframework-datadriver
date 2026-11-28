@@ -140,9 +140,9 @@ class PabotOpt(Enum):
     """
     You can switch Pabot --testlevelsplit between three modes:
 
-    - Equal: means it creates equal sizes groups
-    - Binary: is more complex. it created a decreasing size of containers to support better balancing.
-    - Atomic: it does not group tests at all and runs really each test case in a separate thread.
+    - Equal: means it creates equal sized groups
+    - Binary: is more complex. It creates containers of decreasing size to support better balancing.
+    - Atomic: it does not group tests at all and runs each test case in a separate process.
 
     See `Pabot and DataDriver <#pabot-and-datadriver>`__ for more details.
 
@@ -161,7 +161,7 @@ class TagHandling(Enum):
     - ForceTags: Will add all tags of the template test to all data-driven test cases.
     - UnsetTags: Will add only these tags from template test to the tests, that are not assigned to any of the test cases.
     - DefaultTags: Will only add tags to data-driven test if no tag is set on that test.
-    - NoTags: Will not add any tags from the template to date-driven tests.
+    - NoTags: Will not add any tags from the template to data-driven tests.
 
     """
 
