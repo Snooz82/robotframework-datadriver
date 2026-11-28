@@ -4,7 +4,6 @@ Documentation       Arguments of the template keyword that have a default value 
 Metadata            Expected Test Count    2
 Library             DataDriver    encoding=utf_8
 
-Test Tags           rf7only
 Test Template       Keyword With Defaults
 
 

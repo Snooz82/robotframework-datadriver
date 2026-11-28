@@ -69,18 +69,18 @@ jobs:
     strategy:
       fail-fast: false
       # Not every combination: each OS, each Python version and each RF minor version
-      # is covered at least once. Oldest and newest Python run on both OSes, the latest
-      # RF runs on both OSes.
+      # (last patch release) is covered at least once. Every Python version runs on
+      # both OSes, the oldest and the latest RF run on both OSes.
       matrix:
         include:
-          - { os: ubuntu-latest,  python: "3.11", rf: "6.1.1" }
-          - { os: windows-latest, python: "3.12", rf: "7.0.1" }
-          - { os: ubuntu-latest,  python: "3.13", rf: "7.1.1" }
-          - { os: windows-latest, python: "3.14", rf: "7.2.2" }
-          - { os: ubuntu-latest,  python: "3.12", rf: "7.3.2" }
+          - { os: ubuntu-latest,  python: "3.11", rf: "7.1.1" }
           - { os: windows-latest, python: "3.11", rf: "7.4.2" }
-          - { os: ubuntu-latest,  python: "3.14", rf: "7.5.1" }
+          - { os: ubuntu-latest,  python: "3.12", rf: "7.3.2" }
+          - { os: windows-latest, python: "3.12", rf: "7.1.1" }
+          - { os: ubuntu-latest,  python: "3.13", rf: "7.2.2" }
           - { os: windows-latest, python: "3.13", rf: "7.5.1" }
+          - { os: ubuntu-latest,  python: "3.14", rf: "7.5.1" }
+          - { os: windows-latest, python: "3.14", rf: "7.2.2" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -95,11 +95,19 @@ jobs:
       - name: Install DataDriver and Robot Framework ${{ matrix.rf }}
         run: >-
           pip install ".[xls]" "robotframework==${{ matrix.rf }}"
-          robotframework-stacktrace invoke
+          robotframework-stacktrace invoke "coverage[toml]"
       - name: Installed versions
         run: pip list
       - name: Acceptance tests
-        run: invoke atest --outputdir atest/logs
+        run: invoke atest --coverage --outputdir atest/logs
+      - name: Upload coverage data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-atest-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/coverage-robot/cov
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v6
@@ -131,9 +139,17 @@ jobs:
       - name: Install DataDriver, Robot Framework ${{ matrix.rf }} and pabot
         run: >-
           pip install ".[xls]" "robotframework==${{ matrix.rf }}"
-          robotframework-pabot robotframework-stacktrace invoke
+          robotframework-pabot robotframework-stacktrace invoke "coverage[toml]"
       - name: Acceptance tests with pabot --testlevelsplit
-        run: invoke atest --pabot --no-scenarios --outputdir atest/logs
+        run: invoke atest --pabot --no-scenarios --coverage --outputdir atest/logs
+      - name: Upload coverage data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-pabot-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
+          path: atest/logs/coverage-pabot/cov
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v6
@@ -141,3 +157,28 @@ jobs:
           name: pabot-logs-${{ matrix.os }}-py${{ matrix.python }}-rf${{ matrix.rf }}
           path: atest/logs/
           retention-days: 7
+
+  coverage:
+    name: Coverage (all jobs combined)
+    needs: [atest, pabot]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install invoke "coverage[toml]"
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: coverage-*
+          path: coverage-data
+      - name: Combine, report and check fail_under
+        run: invoke coverage-report --data-dir coverage-data
+      - name: Upload html report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-report
+          path: coverage_report/
+          retention-days: 14

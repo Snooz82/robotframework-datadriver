@@ -4,7 +4,6 @@ Library             DataDriver    encoding=utf_8
 
 Test Template       TestKeyword
 
-Test Tags           rf7only
 
 
 *** Test Cases ***

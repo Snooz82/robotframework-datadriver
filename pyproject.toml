@@ -12,7 +12,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "COPYRIGHT.txt"]
 requires-python = ">=3.11"
 dependencies = [
-  "robotframework >= 6.1, < 8.0",
+  "robotframework >= 7.1.1, < 8.0",
   "docutils",
   "Pygments",
 ]
@@ -33,6 +33,7 @@ classifiers = [
 [project.optional-dependencies]
 xls = ["pandas", "xlrd >= 1.2.0", "openpyxl"]
 dev = [
+  "coverage[toml]",
   "invoke",
   "robotframework-pabot",
   "robotframework-stacktrace",
@@ -53,6 +54,32 @@ name = "DataDriver"
 [tool.flit.sdist]
 include = ["atest/", "example/", "doc/", "CONTRIBUTION.md", "tasks.py"]
 exclude = ["atest/logs/", "**/__pycache__/", "**/*.pyc"]
+
+[tool.coverage.run]
+# Started in every robot/pabot process via COVERAGE_PROCESS_START (see `invoke atest --coverage`).
+branch = true
+parallel = true
+source_pkgs = ["DataDriver"]
+data_file = "${DATADRIVER_COVERAGE_DIR-.}/cov"
+
+[tool.coverage.paths]
+# CI tests the installed package: map site-packages (Linux + Windows) back to src/
+source = [
+  "src/DataDriver",
+  "*/site-packages/DataDriver",
+  "*\\site-packages\\DataDriver",
+]
+
+[tool.coverage.report]
+# Combined statement + branch coverage of all CI jobs. CI fails below this value.
+# Raise it when coverage improves (invoke coverage-report prints a hint).
+fail_under = 90.0
+precision = 1
+show_missing = true
+skip_empty = true
+
+[tool.coverage.html]
+directory = "coverage_report/html"
 
 [tool.mypy]
 exclude = [

@@ -24,8 +24,7 @@ from robot.api.logger import console  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.model.tags import Tags  # type: ignore
 from robot.model.testsuite import TestSuite  # type: ignore
-from robot.running import ArgumentSpec  # type: ignore
-from robot.running.model import TestCase  # type: ignore
+from robot.running.model import Argument, TestCase  # type: ignore
 from robot.utils.dotdict import DotDict  # type: ignore
 from robot.utils.importer import Importer  # type: ignore
 
@@ -36,7 +35,6 @@ from .ReaderConfig import (
     ReaderConfig,  # type: ignore
     TestCaseData,  # type: ignore
 )
-from .search import search_variable  # type: ignore
 from .utils import (  # type: ignore
     Encodings,
     PabotOpt,
@@ -1868,39 +1866,17 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
             lineno=self.template_keyword.lineno,
         )
 
-    def _get_template_arguments(self) -> list[Any] | dict[str, Any]:
-        is_rf_7 = isinstance(self.template_keyword.args, ArgumentSpec)
-        try:
-            from robot.running.model import Argument  # handling new RF 7.0.1 #5000
-        except ImportError:
-
-            class Argument(tuple):
-                def __new__(cls, name, value):
-                    return tuple.__new__(cls, (name, value))
-
-        if is_rf_7:
-            keyword_arguments = []
-            for arg in self.template_keyword.args:
-                arg_name = f"${{{arg.name}}}"
-                if arg_name in self.test_case_data.arguments:
-                    keyword_arguments.append(
-                        Argument(arg.name, self.test_case_data.arguments[arg_name])
-                    )
-                elif arg.required:
-                    raise ValueError(f"Unassigned requiered argument detected: {arg_name}.")
-            return keyword_arguments
-        return_arguments = []
+    def _get_template_arguments(self) -> list[Argument]:
+        keyword_arguments = []
         for arg in self.template_keyword.args:
-            if isinstance(arg, str):
-                variable_match = search_variable(arg)
-                arg_name = variable_match.name
-            else:
-                raise TypeError(f"Unknown argument type: {type(arg)} (DataDriver.py)")
+            arg_name = f"${{{arg.name}}}"
             if arg_name in self.test_case_data.arguments:
-                return_arguments.append(self.test_case_data.arguments[arg_name])
-            else:
-                raise ValueError(f"Unassigned argument detected: {arg_name}.")
-        return return_arguments
+                keyword_arguments.append(
+                    Argument(arg.name, self.test_case_data.arguments[arg_name])
+                )
+            elif arg.required:
+                raise ValueError(f"Unassigned requiered argument detected: {arg_name}.")
+        return keyword_arguments
 
     def _add_test_case_tags(self):
         if isinstance(self.test_case_data.tags, list):

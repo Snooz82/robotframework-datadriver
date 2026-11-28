@@ -4,11 +4,7 @@ import re
 from pathlib import Path
 
 from robot.api import ExecutionResult, ResultVisitor, SuiteVisitor  # type: ignore
-
-try:
-    from robot.running.model import Variable  # type: ignore
-except ImportError:
-    from robot.running.resourcemodel import Variable  # type: ignore / robotframework>=7.0
+from robot.running.resourcemodel import Variable  # type: ignore
 
 
 class rerunfailed(SuiteVisitor):

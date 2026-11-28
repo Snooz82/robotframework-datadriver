@@ -17,9 +17,9 @@ from abc import ABC, abstractmethod
 
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.utils import DotDict  # type: ignore
+from robot.variables import search_variable  # type: ignore
 
 from .ReaderConfig import ReaderConfig, TestCaseData
-from .search import search_variable
 
 built_in = BuiltIn()
 
@@ -102,7 +102,7 @@ class AbstractReaderClass(ABC):
                 variable_value = built_in.replace_variables(variable_value)
                 variable_value = built_in.evaluate(variable_value)
             variable_match = search_variable(variable_string)
-            if variable_match.is_variable:
+            if variable_match.is_variable():
                 arguments.update(
                     self._get_arguments_entry(variable_match, variable_value, arguments)
                 )
@@ -118,7 +118,7 @@ class AbstractReaderClass(ABC):
     def _get_arguments_entry(self, variable_match, variable_value, arguments):
         base = variable_match.base
         items = variable_match.items
-        if variable_match.is_list_variable:
+        if variable_match.is_list_variable():
             if not variable_value:
                 variable_value = []
             else:
@@ -126,7 +126,7 @@ class AbstractReaderClass(ABC):
                     built_in.replace_variables(var)
                     for var in (str(variable_value).split(self.list_separator))
                 ]
-        elif variable_match.is_dict_variable:
+        elif variable_match.is_dict_variable():
             variable_value = built_in.create_dictionary(
                 *(str(variable_value).split(self.list_separator))
             )

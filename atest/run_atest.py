@@ -227,12 +227,6 @@ def main_known_issues(pabot: bool) -> dict[str, str]:
     return issues
 
 
-def version_excludes() -> list[str]:
-    """Tags of tests that need a newer Robot Framework than the installed one."""
-    from robot.version import VERSION
-
-    major = int(VERSION.split(".")[0])
-    return ["rf7only"] if major < 7 else []
 
 
 def _fmt(values: list[str], outputdir: Path) -> list[str]:
@@ -272,7 +266,7 @@ def run_command(cmd: list[str], verbose: bool) -> int:
 def run_main(args, outroot: Path) -> bool:
     outputdir = outroot / ("main_pabot" if args.pabot else "main")
     shutil.rmtree(outputdir, ignore_errors=True)
-    excludes = MAIN_EXCLUDES + (PABOT_EXCLUDES if args.pabot else []) + version_excludes()
+    excludes = MAIN_EXCLUDES + (PABOT_EXCLUDES if args.pabot else [])
     if args.pabot:
         cmd = [
             sys.executable, "-m", "pabot.pabot",

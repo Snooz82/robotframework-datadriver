@@ -21,8 +21,7 @@ The data-driven PICT tests need the [pict](https://github.com/microsoft/pict) bi
 
 The runner executes:
 
-- **main**: all suites in `atest/TestCases`, except the tags `performance`, `failing`, `filtered` and `scenario`
-  (and `rf7only` on Robot Framework 6).
+- **main**: all suites in `atest/TestCases`, except the tags `performance`, `failing`, `filtered` and `scenario`.
 - **scenarios**: suites tagged `scenario` that need special command line options
   (`DYNAMICTEST(S)`, `--include`/`--exclude`, `--rpa`, the `rerunfailed` prerunmodifier).
   See `invoke atest --list`.
@@ -47,7 +46,16 @@ Known bugs have tests that are excluded or reported as XFAIL. See `atest/KNOWN_I
 `pabot --testlevelsplit --pabotlib --processes 4` and checks the counts on the merged output.
 Suites tagged `nopabot` are excluded.
 
+### Coverage
+
+`invoke atest --coverage` (also with `--pabot`) measures statement and branch coverage of DataDriver in
+all robot/pabot processes. `invoke coverage-report` combines the data, writes `coverage_report/html` and
+fails if the combined coverage is below `fail_under` in `pyproject.toml`.
+When coverage improves, raise `fail_under`; the report prints a hint.
+
 ### CI
 
 `.github/workflows/tests.yml` runs the same invoke tasks: `lint`, `build`, `docs` and `atest` on
-Ubuntu and Windows for all supported Python and Robot Framework versions, plus pabot runs.
+Ubuntu and Windows for all supported Python versions and Robot Framework minor versions
+(not every combination), plus pabot runs. A final job combines the coverage of all jobs and fails below
+`fail_under`.
