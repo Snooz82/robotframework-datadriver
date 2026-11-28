@@ -197,6 +197,24 @@ def get_filter_rerun_test_names():
     return None if rerun_tests is None else list(rerun_tests)
 
 
+def get_optimize_pabot(default: PabotOpt) -> PabotOpt:
+    """``${DATADRIVER_OPTIMIZE_PABOT}`` (case-insensitive) if set, else ``default``.
+
+    The variable overrides ``optimize_pabot`` of the Library import for the whole run.
+    Raises ``ValueError`` for any other value (also an empty one).
+    """
+    override = get_variable_value("${DATADRIVER_OPTIMIZE_PABOT}")
+    if override is None:
+        return default
+    for option in PabotOpt:
+        if option.name.lower() == str(override).strip().lower():
+            return option
+    raise ValueError(
+        f"Invalid value '{override}' of ${{DATADRIVER_OPTIMIZE_PABOT}}. "
+        f"Allowed values: {', '.join(option.name for option in PabotOpt)}."
+    )
+
+
 def split_dynamic_test_names(value: str) -> list[str]:
     """Split a ``|`` separated list of test names. ``\\|`` and ``\\\\`` are an escaped ``|`` and ``\\``.
 

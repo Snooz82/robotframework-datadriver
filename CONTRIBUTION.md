@@ -24,7 +24,7 @@ The runner executes:
 
 - **main**: all suites in `atest/TestCases`, except the tags `performance`, `failing`, `filtered` and `scenario`.
 - **scenarios**: suites tagged `scenario` that need special command line options
-  (`DYNAMICTEST(S)`, `--include`/`--exclude`, `--rpa`, the `rerunfailed` prerunmodifier).
+  (`DYNAMICTEST(S)`, `--include`/`--exclude`, `--rpa`, the `rerunfailed` prerunmodifier, `DATADRIVER_OPTIMIZE_PABOT`).
   See `invoke atest --list`.
 
 After every run, `atest/count_checker.py` checks that each data-driven suite generated exactly the

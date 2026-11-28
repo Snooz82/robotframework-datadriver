@@ -1291,3 +1291,49 @@ Binary creates with 40 test cases and 8 threads something like that:
     P14: 38
     P15: 39
     P16: 40
+
+
+Choose the mode for the whole run:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Which mode fits best often depends on the run (number of processes, machine, test duration)
+and not on the suite. Set the variable ``${DATADRIVER_OPTIMIZE_PABOT}`` when you start pabot
+to use one mode for all DataDriver suites of the run:
+
+.. code ::
+
+    pabot --testlevelsplit --pabotlib --variable DATADRIVER_OPTIMIZE_PABOT:Binary tests
+
+``${DATADRIVER_OPTIMIZE_PABOT}`` is a global override: it wins over ``optimize_pabot`` in the
+Library import of every suite. Allowed values are ``Equal``, ``Binary`` and ``Atomic``
+(case-insensitive). Any other value, also an empty one, fails every DataDriver suite,
+also in a run without pabot.
+
+
+Choose the mode per suite with your own variable:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If only some suites shall follow the run, use your own variable in the Library import of
+these suites and give it a default value. Suites without that variable keep their own mode.
+
+.. code :: robotframework
+
+    *** Settings ***
+    Library          DataDriver    optimize_pabot=${PABOT_MODE}
+
+    *** Variables ***
+    ${PABOT_MODE}    Equal
+
+.. code ::
+
+    pabot --testlevelsplit --pabotlib --variable PABOT_MODE:Atomic tests
+
+The default value can also be defined once in a resource file or variable file that the
+suites import.
+
+The mode of a suite is taken from (first match wins):
+
+1. ``${DATADRIVER_OPTIMIZE_PABOT}``
+2. ``optimize_pabot`` in the Library import (directly or by your own variable),
+   or returned by the ``config_keyword``
+3. the default ``Equal``
