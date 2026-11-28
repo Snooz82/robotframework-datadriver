@@ -1,0 +1,5 @@
+*** Test Cases ***;${expected}
+Trailing Space ;Trailing Space 
+Two Trailing Spaces  ;Two Trailing Spaces  
+No Trailing Space;No Trailing Space
+Pipe | Trailing ;Pipe | Trailing 

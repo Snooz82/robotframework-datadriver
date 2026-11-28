@@ -39,18 +39,7 @@ COMMON_ARGS = ["--listener", "RobotStackTracer", "--loglevel", "TRACE:INFO", "--
 
 SCEN = "TestCases/Scenarios"
 
-_TRAILING_WS = (
-    "pabot --testlevelsplit loses generated tests whose name ends with whitespace"
-    " (name does not survive the DYNAMICTESTS round trip)"
-)
-PABOT_KNOWN_ISSUES = {
-    "TestCases/Defaults/CSV/defaults.robot": _TRAILING_WS,
-    "TestCases/Defaults/CSV/test_case_no_names.robot": _TRAILING_WS,
-    "TestCases/csv_reader_config/reader_by_filename.robot": _TRAILING_WS,
-    "TestCases/csv_reader_config/reader_by_module_name.robot": _TRAILING_WS,
-    "TestCases/csv_reader_config/reader_by_name.robot": _TRAILING_WS,
-    "TestCases/csv_reader_config/reader_by_path.robot": _TRAILING_WS,
-}
+PABOT_KNOWN_ISSUES: dict[str, str] = {}
 
 
 @dataclass
