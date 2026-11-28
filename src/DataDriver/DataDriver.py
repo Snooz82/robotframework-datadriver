@@ -1837,9 +1837,17 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
 
     def _add_test_to_pabot_queue(self, pabotlib, test_list):
         for test in test_list:
+            # DYNAMICTESTS selects the test (keeps trailing whitespace), DYNAMICTEST is also
+            # handed over because the worker shows it as suite metadata "DataDriver".
             pabotlib.run_keyword(
                 "add_suite_to_execution_queue",
-                [self.suite_name, [self._dynamic_tests_variable([test])]],
+                [
+                    self.suite_name,
+                    [
+                        self._dynamic_tests_variable([test]),
+                        f"DYNAMICTEST:{self.suite_name}.{test.name}",
+                    ],
+                ],
                 {},
             )
 

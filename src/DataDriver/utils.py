@@ -1,5 +1,4 @@
 import math
-import re
 from enum import Enum, auto
 from typing import Any, Literal
 
@@ -198,16 +197,40 @@ def get_filter_rerun_test_names():
     return None if rerun_tests is None else list(rerun_tests)
 
 
+def split_dynamic_test_names(value: str) -> list[str]:
+    """Split a ``|`` separated list of test names. ``\\|`` and ``\\\\`` are an escaped ``|`` and ``\\``.
+
+    Any other backslash is kept as it is (e.g. in ``C:\\temp``).
+    """
+    names = []
+    current = []
+    index = 0
+    while index < len(value):
+        char = value[index]
+        if char == "\\" and value[index + 1 : index + 2] in ("|", "\\"):
+            current.append(value[index + 1])
+            index += 2
+            continue
+        if char == "|":
+            names.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    names.append("".join(current))
+    return names
+
+
 def get_filter_dynamic_test_names():
-    dynamic_test_list = get_variable_value("${DYNAMICTESTS}")
-    if isinstance(dynamic_test_list, str):
-        test_names_esc = re.split(r"(?<!\\)(?:\\\\)*\|", dynamic_test_list)
-        return [name.replace("\\|", "|").replace("\\\\", "\\") for name in test_names_esc]
-    if isinstance(dynamic_test_list, list):
-        return dynamic_test_list
     dynamic_test_name = get_variable_value("${DYNAMICTEST}")
     if dynamic_test_name:
         BuiltIn().set_suite_metadata("DataDriver", dynamic_test_name, True)
+    dynamic_test_list = get_variable_value("${DYNAMICTESTS}")
+    if isinstance(dynamic_test_list, str):
+        return split_dynamic_test_names(dynamic_test_list)
+    if isinstance(dynamic_test_list, list):
+        return dynamic_test_list
+    if dynamic_test_name:
         return [dynamic_test_name]
     return None
 
