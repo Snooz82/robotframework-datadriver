@@ -21,12 +21,14 @@ from pathlib import Path
 from typing import Any  # type: ignore
 
 from robot.api.logger import console  # type: ignore
+from robot.errors import DataError  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.model.tags import Tags  # type: ignore
 from robot.model.testsuite import TestSuite  # type: ignore
 from robot.running.model import Argument, TestCase  # type: ignore
 from robot.utils.dotdict import DotDict  # type: ignore
 from robot.utils.importer import Importer  # type: ignore
+from robot.variables import Variables, search_variable  # type: ignore
 
 from . import __version__
 from .AbstractReaderClass import AbstractReaderClass  # type: ignore
@@ -1853,13 +1855,40 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
 
     def _replace_test_case_name(self):
         if not self.test_case_data.test_case_name:
-            for variable_name in self.test_case_data.arguments:
-                self.test.name = self.test.name.replace(
-                    variable_name, str(self.test_case_data.arguments[variable_name])
-                )
+            self.test.name = self._resolve_template_name(
+                self.test.name, self.test_case_data.arguments
+            )
             self.test_case_data.test_case_name = self.test.name
         else:
             self.test.name = self.test_case_data.test_case_name
+
+    @staticmethod
+    def _resolve_template_name(name: str, arguments: dict[str, Any]) -> str:
+        """Replace the variables of the row in the template test name.
+
+        Uses Robot Framework's variable resolution, so item access (``${dict}[key]``),
+        extended syntax (``${dict.key}``) and nested items work. Variables that are no
+        argument of the row and inline Python (``${{...}}``) stay unchanged.
+        """
+        variables = Variables()
+        for key, value in arguments.items():
+            try:
+                variables[key] = value
+            except DataError:  # no valid variable name, e.g. from a custom reader
+                name = name.replace(key, str(value))
+        parts = []
+        rest = name
+        while match := search_variable(rest, identifiers="$", ignore_errors=True):
+            parts.append(match.before)
+            try:
+                if match.base.startswith("{"):
+                    raise DataError("inline python is not evaluated")
+                parts.append(variables.replace_string(match.match))
+            except DataError:
+                parts.append(match.match)
+            rest = match.after
+        parts.append(rest)
+        return "".join(parts)
 
     def _replace_test_case_keywords(self):
         self.test.setup = self.template_test.setup

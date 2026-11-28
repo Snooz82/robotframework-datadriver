@@ -1,0 +1,3 @@
+*** Test Cases ***;${ARGS}[SYSTEM_ID];${ARGS}[CATEGORY];${user}[name][first];${plain};${expected_name}
+;id1;catA;Pekka;p1;catA - id1 - Pekka - p1
+;id2;catB;Ed;p2;catB - id2 - Ed - p2
