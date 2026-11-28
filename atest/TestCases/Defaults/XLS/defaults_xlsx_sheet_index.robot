@@ -1,12 +1,8 @@
 *** Settings ***
 Documentation       sheet_name=1 selects the second sheet (MySheetName) by index.
-...
-...                 KNOWN ISSUE: sheet_name is typed str | int, so Robot Framework hands over
-...                 the string '1' and pandas searches a sheet named '1'.
 Metadata            Expected Test Count    4
 Library             DataDriver    defaults_xlsx.xlsx    sheet_name=1
 
-Test Tags           failing
 Test Template       Check Variables
 # Default Tags    tag2
 
