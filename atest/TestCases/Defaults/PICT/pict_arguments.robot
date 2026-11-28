@@ -1,5 +1,7 @@
 *** Settings ***
-Metadata            Expected Test Count    280
+Documentation       The number of tests must match the rows pict generates (count_checker runs pict).
+...                 PICT output differs between platforms (e.g. 280 vs 281 with /o:3).
+Metadata            Expected Test Count    pict:pict_arg.pict /o:3
 Library             DataDriver    pict_arg.pict    pict_options=/o:3
 Library             Collections
 

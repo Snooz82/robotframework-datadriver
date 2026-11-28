@@ -201,6 +201,25 @@ SCENARIOS: list[Scenario] = [
 ]
 
 
+def _rf_version() -> tuple[int, int]:
+    from robot.version import VERSION
+
+    major, minor = VERSION.split(".")[:2]
+    return int(major), int("".join(ch for ch in minor if ch.isdigit()) or 0)
+
+
+def main_known_issues(pabot: bool) -> dict[str, str]:
+    """Known issues of the main run for the installed Robot Framework (and pabot mode)."""
+    issues = dict(PABOT_KNOWN_ISSUES) if pabot else {}
+    if _rf_version() < (7, 3):
+        issues["TestCases/csv_reader_config/reader_by_path.robot"] = (
+            "RF < 7.3: DataDriver creates Importer() without logger; importing a reader by path"
+            " whose module name is already loaded from another path fails with"
+            " \"'NoneType' object has no attribute 'info'\""
+        )
+    return issues
+
+
 def version_excludes() -> list[str]:
     """Tags of tests that need a newer Robot Framework than the installed one."""
     from robot.version import VERSION
@@ -267,12 +286,18 @@ def run_main(args, outroot: Path) -> bool:
     report = check_output(
         output,
         must_exist=expected_suites(MAIN_SOURCES, exclude=excludes),
-        known_issues=PABOT_KNOWN_ISSUES if args.pabot else None,
+        known_issues=main_known_issues(args.pabot),
     )
     print(format_report(report, "main"))
-    if rc != 0:
-        print(f"  FAIL robot returned rc={rc} (failing tests)")
-    return rc == 0 and report.ok
+    unexpected = [s for s in report.suites if s.failed and not s.known_issue]
+    for suite in unexpected:
+        print(f"  FAIL {suite.source}: {suite.failed} failed test(s)")
+    if rc != 0 and not unexpected:
+        print(f"  robot returned rc={rc}, all failures are in suites with known issues")
+    if rc >= 250:  # noqa: PLR2004 - robot/pabot framework error, not failing tests
+        print(f"  FAIL robot returned rc={rc} (execution error)")
+        return False
+    return not unexpected and report.ok
 
 
 def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:

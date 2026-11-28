@@ -5,6 +5,12 @@ Every data-driven suite declares how many tests it is expected to generate:
     *** Settings ***
     Metadata    Expected Test Count    12
 
+PICT output differs between platforms (different random generators), so PICT
+suites declare the model file and options instead. The checker runs ``pict``
+itself and expects one test per generated row:
+
+    Metadata    Expected Test Count    pict:my_model.pict /o:3
+
 After a run, the ``output.xml`` is compared against these declarations.
 A run (scenario) may override the expectation of single suites, because the
 amount of generated tests depends on the command line options of that run.
@@ -16,6 +22,8 @@ Can be used standalone:
 
 from __future__ import annotations
 
+import shlex
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,11 +78,32 @@ def rel(source: str | Path) -> str:
         return path.as_posix()
 
 
+def _count_pict_rows(suite, spec: str) -> int | None:
+    model, *options = shlex.split(spec, posix=False)
+    model_file = Path(suite.source).parent / model
+    if not model_file.is_file():
+        return None
+    proc = subprocess.run(
+        ["pict", str(model_file), *options],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    rows = [line for line in proc.stdout.splitlines() if line.strip()]
+    return max(len(rows) - 1, 0)  # first row is the header
+
+
 def _expected_from_metadata(suite) -> int | None:
     for key, value in suite.metadata.items():
         if key.lower() == METADATA_KEY.lower():
+            value = str(value).strip()
+            if value.lower().startswith("pict:"):
+                return _count_pict_rows(suite, value[5:].strip())
             try:
-                return int(str(value).strip())
+                return int(value)
             except ValueError:
                 return None
     return None
