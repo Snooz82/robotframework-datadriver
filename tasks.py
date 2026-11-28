@@ -42,6 +42,16 @@ def lint(c: Context, fix: bool = False) -> None:
 
 
 @task
+def typecheck(c: Context) -> None:
+    """Type check the package and its public API as used by others (atest/typing) with mypy."""
+    with c.cd(ROOT):
+        c.run(f"{PYTHON} -m mypy src/DataDriver")
+    # checks against the *installed* DataDriver, like a user's project does (needs py.typed)
+    with c.cd(ATEST / "typing"):
+        c.run(f"{PYTHON} -m mypy --strict --no-incremental .")
+
+
+@task
 def format(c: Context) -> None:  # noqa: A001
     """Format the code and apply safe lint fixes (same as lint --fix)."""
     lint(c, fix=True)

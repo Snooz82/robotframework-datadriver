@@ -30,6 +30,17 @@ jobs:
       - run: pip install invoke "ruff==0.17.6"
       - run: invoke lint
 
+  typecheck:
+    name: Type check (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install . invoke mypy
+      - run: invoke typecheck
+
   build:
     name: Build package (flit)
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 import math
 import re
 from enum import Enum, auto
-from typing import Any
+from typing import Any, Literal
 
 from robot.api import logger  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
@@ -171,12 +171,12 @@ class TagHandling(Enum):
     NoTags = auto()
 
 
-def debug(msg: Any, newline: bool = True, stream: str = "stdout"):
+def debug(msg: Any, newline: bool = True, stream: Literal["stdout", "stderr"] = "stdout"):
     if get_variable_value("${LOG LEVEL}") in ["DEBUG", "TRACE"]:
         logger.console(msg, newline, stream)
 
 
-def console(msg: Any, newline: bool = True, stream: str = "stdout"):
+def console(msg: Any, newline: bool = True, stream: Literal["stdout", "stderr"] = "stdout"):
     logger.console(msg, newline, stream)
 
 
