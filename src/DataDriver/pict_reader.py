@@ -15,7 +15,7 @@
 
 import csv
 import os
-import time
+import tempfile
 from pathlib import Path
 
 from DataDriver.utils import debug
@@ -27,7 +27,11 @@ class pict_reader(AbstractReaderClass):
     def __init__(self, reader_config: ReaderConfig):
         super().__init__(reader_config)
         file = self.file or ""
-        self.pictout_file = f"{Path(file).stem}{time.monotonic()}.pictout"
+        # unique file per reader: parallel pabot processes must not share it
+        handle, self.pictout_file = tempfile.mkstemp(
+            prefix=f"{Path(file).stem}_", suffix=".pictout"
+        )
+        os.close(handle)
 
     def get_data_from_source(self):
         self._register_dialect()
@@ -51,14 +55,16 @@ class pict_reader(AbstractReaderClass):
         os.system(f'pict "{self.file}" {args} > "{self.pictout_file}"')
 
     def _read_generated_file_to_dictionaries(self):
-        with Path(self.pictout_file).open(encoding="utf_8") as csvfile:
-            reader = csv.reader(csvfile, "PICT")
-            for row_index, row in enumerate(reader):
-                if row_index == 0:
-                    row_of_variables = []
-                    for cell in row:
-                        row_of_variables.append(f"${{{cell}}}")
-                    self._analyse_header(row_of_variables)
-                else:
-                    self._read_data_from_table(row)
-        Path(self.pictout_file).unlink()
+        try:
+            with Path(self.pictout_file).open(encoding="utf_8") as csvfile:
+                reader = csv.reader(csvfile, "PICT")
+                for row_index, row in enumerate(reader):
+                    if row_index == 0:
+                        row_of_variables = []
+                        for cell in row:
+                            row_of_variables.append(f"${{{cell}}}")
+                        self._analyse_header(row_of_variables)
+                    else:
+                        self._read_data_from_table(row)
+        finally:
+            Path(self.pictout_file).unlink(missing_ok=True)
