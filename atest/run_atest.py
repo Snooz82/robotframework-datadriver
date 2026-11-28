@@ -213,6 +213,40 @@ SCENARIOS: list[Scenario] = [
             ),
         ],
     ),
+    Scenario(
+        "rerunfailed_same_name",
+        "DataDriver.rerunfailed does not re-run passed tests of suites with the same name",
+        [
+            Step(
+                ["--output", "original.xml"],
+                [_s("rerun_same_name")],
+                {
+                    _s("rerun_same_name/first/dd.robot"): 2,
+                    _s("rerun_same_name/first/plain.robot"): 2,
+                    _s("rerun_same_name/second/dd.robot"): 2,
+                    _s("rerun_same_name/second/plain.robot"): 2,
+                },
+                expected_failed=2,
+            ),
+            Step(
+                [
+                    "--prerunmodifier",
+                    "DataDriver.rerunfailed;{outputdir}/original.xml",
+                    "--variable",
+                    "FIXED:True",
+                    "--output",
+                    "rerun.xml",
+                ],
+                [_s("rerun_same_name")],
+                {
+                    _s("rerun_same_name/first/dd.robot"): 1,
+                    _s("rerun_same_name/first/plain.robot"): 1,
+                    _s("rerun_same_name/second/dd.robot"): 0,
+                    _s("rerun_same_name/second/plain.robot"): 0,
+                },
+            ),
+        ],
+    ),
 ]
 
 

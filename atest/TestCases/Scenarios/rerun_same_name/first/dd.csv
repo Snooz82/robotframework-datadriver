@@ -1,0 +1,3 @@
+*** Test Cases ***;${fail}
+Run 1;False
+Run 2;True
