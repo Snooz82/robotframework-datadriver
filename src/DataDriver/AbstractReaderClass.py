@@ -107,7 +107,8 @@ class AbstractReaderClass(ABC):
                     self._get_arguments_entry(variable_match, variable_value, arguments)
                 )
         tags = (
-            [t.strip() for t in row[self.tags_column_id].split(",")]
+            # an empty cell is no tag (else DefaultTags would treat the row as tagged)
+            [t.strip() for t in row[self.tags_column_id].split(",") if t.strip()]
             if self.tags_column_id
             else None
         )
