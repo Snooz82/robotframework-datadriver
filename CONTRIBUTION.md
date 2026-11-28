@@ -39,7 +39,10 @@ A new suite without this metadata fails the check. Scenarios define their own ex
 
 Useful options: `--only main --only dynamictests`, `--no-scenarios`, `--verbose` (full robot output), `--outputdir`.
 
-Known bugs have tests that are excluded or reported as XFAIL. See `atest/KNOWN_ISSUES.md`.
+A test for a known, not yet fixed bug is excluded from CI by the `failing` tag on the suite,
+`known_issue=` on a scenario in `run_atest.py` or an entry in `PABOT_KNOWN_ISSUES` in `run_atest.py`
+(the last two report XFAIL, and XPASS once the bug is fixed). Remove the marker with the fix.
+`Some_Fail/2_of_10_fail.robot` and `Timeouts/timeout.robot` fail on purpose and are tagged `failing`.
 
 #### Pabot tests
 
