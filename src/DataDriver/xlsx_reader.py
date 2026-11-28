@@ -41,5 +41,20 @@ class xlsx_reader(AbstractReaderClass):
 
     def read_data_frame_from_file(self, dtype):
         return pd.read_excel(
-            self.file, sheet_name=self.sheet_name, dtype=dtype, engine="openpyxl", na_filter=False
+            self.file, sheet_name=self._sheet(), dtype=dtype, engine="openpyxl", na_filter=False
         ).replace(nan, "", regex=True)
+
+    def _sheet(self):
+        """Sheet name or index for pandas.
+
+        Robot Framework hands over ``sheet_name=1`` as string. If there is no sheet with
+        that name, an integer value is used as index (0 is the first sheet).
+        """
+        sheet = self.sheet_name
+        if (
+            isinstance(sheet, str)
+            and sheet.strip().isdigit()
+            and sheet not in pd.ExcelFile(self.file).sheet_names
+        ):
+            return int(sheet)
+        return sheet
