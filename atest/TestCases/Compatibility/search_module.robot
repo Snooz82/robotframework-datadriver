@@ -20,3 +20,8 @@ Old DataDriver.search API Still Works
     Should Be Equal    ${{list($r['parts'][0])}}    ${part}
     Should Be Equal    ${r}[iterator][0][1]    \${x}
     Should Be Equal    ${r}[iterator][1]    ${{(' b ', '@' + '{y}')}}
+    Should Be Equal    ${r}[iterator_len_bool]    ${{(2, True, False)}}
+    Should Be Equal    ${r}[str][0]    \${user}[name][first]
+    Should Be Equal    ${r}[str][1]    <no match>
+    Should Be Equal    ${r}[searcher]    \${x}
+    Should Be Equal    ${r}[resolved_base]    user

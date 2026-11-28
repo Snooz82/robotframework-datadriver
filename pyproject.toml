@@ -76,7 +76,7 @@ source = [
 [tool.coverage.report]
 # Combined statement + branch coverage of all CI jobs. CI fails below this value.
 # Raise it when coverage improves (invoke coverage-report prints a hint).
-fail_under = 91.0
+fail_under = 92.0
 precision = 1
 show_missing = true
 skip_empty = true

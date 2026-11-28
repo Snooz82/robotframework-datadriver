@@ -6,7 +6,17 @@ import warnings
 def old_search_api_results() -> dict:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        from DataDriver.search import VariableIterator, search_variable  # noqa: PLC0415
+        from DataDriver.search import (  # noqa: PLC0415
+            VariableIterator,
+            VariableSearcher,
+            search_variable,
+        )
+    from robot.variables import Variables  # noqa: PLC0415
+
+    variables = Variables()
+    variables["${inner}"] = "user"
+    resolved = search_variable("${${inner}}")
+    resolved.resolve_base(variables)
 
     scalar = search_variable("${user}[name]")
     list_var = search_variable("@{list}")
@@ -23,4 +33,12 @@ def old_search_api_results() -> dict:
         "text": (bool(text), text.is_variable),
         "parts": [(m.before, m.match, m.after) for m in [search_variable("a ${x} b")]],
         "iterator": [(before, match) for before, match, _ in VariableIterator("a ${x} b @{y}")],
+        "iterator_len_bool": (
+            len(VariableIterator("a ${x} b @{y}")),
+            bool(VariableIterator("${x}")),
+            bool(VariableIterator("no variable")),
+        ),
+        "str": (str(search_variable("${user}[name][first]")), str(text)),
+        "searcher": VariableSearcher("$").search("a ${x} @{y}").match,
+        "resolved_base": resolved.base,
     }

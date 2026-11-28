@@ -40,7 +40,7 @@ class VariableMatch:
 
     def resolve_base(self, variables, ignore_errors=False):
         if self.identifier:
-            internal = search_variable(self.base)
+            internal = _rf_search_variable(self.base, ignore_errors=ignore_errors)
             self.base = variables.replace_string(
                 internal,
                 custom_unescaper=unescape_variable_syntax,
