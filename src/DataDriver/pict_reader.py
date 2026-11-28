@@ -34,9 +34,12 @@ class pict_reader(AbstractReaderClass):
         os.close(handle)
 
     def get_data_from_source(self):
-        self._register_dialect()
-        self._create_generated_file_from_model_file()
-        self._read_generated_file_to_dictionaries()
+        try:
+            self._register_dialect()
+            self._create_generated_file_from_model_file()
+            self._read_generated_file_to_dictionaries()
+        finally:
+            Path(self.pictout_file).unlink(missing_ok=True)
         return self.data_table
 
     @staticmethod

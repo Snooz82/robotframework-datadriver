@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation       Two pict readers that are created at the same time (same time.monotonic()
 ...                 value, like parallel pabot processes on Windows) must not share their
-...                 generated file. Known issue #10 in atest/KNOWN_ISSUES.md.
+...                 generated file.
 Metadata            Expected Test Count    1
 Library             pict_parallel.py
 
