@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    16
 Library             DataDriver    reader_class=./custom_reader.py
 ...                     min=0    max=16
 

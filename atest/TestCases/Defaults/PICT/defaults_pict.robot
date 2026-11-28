@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    210
 Library             DataDriver    .pict
 
 Suite Setup         Log To Console    Setup

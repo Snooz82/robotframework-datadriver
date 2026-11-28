@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    3
 Library             DataDriver    reader_class=foo_reader.py    handle_template_tags=DefaultTags
 
 Test Template       Foo Template

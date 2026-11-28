@@ -1,0 +1,7 @@
+*** Test Cases ***;${index}
+Select Test 1;1
+Select Test 2;2
+Select Test 3;3
+Select Test 4;4
+Select Test 5;5
+Select Test | Pipe;pipe

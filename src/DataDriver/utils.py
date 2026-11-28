@@ -1,7 +1,7 @@
 import math
 import re
 from enum import Enum, auto
-from typing import Any, List
+from typing import Any
 
 from robot.api import logger  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
@@ -218,7 +218,7 @@ def _get_normalized_keyword(keyword: str):
     return keyword.lower().replace(" ", "").replace("_", "")
 
 
-def binary_partition_test_list(test_list: List, process_count: int):
+def binary_partition_test_list(test_list: list, process_count: int):
     fractions = equally_partition_test_list(test_list, process_count)
     return_list = []
     for _i in range(int(math.sqrt(len(test_list) // process_count))):
@@ -238,7 +238,7 @@ def _partition_second_half(fractions):
     return first, second
 
 
-def equally_partition_test_list(test_list: List, fraction_count: int):
+def equally_partition_test_list(test_list: list, fraction_count: int):
     quotient, remainder = divmod(len(test_list), fraction_count)
     return [
         test_list[i * quotient + min(i, remainder) : (i + 1) * quotient + min(i + 1, remainder)]

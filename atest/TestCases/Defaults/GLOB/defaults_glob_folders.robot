@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    2
 Library             DataDriver    file=${CURDIR}/FoldersToFind/*/    reader_class=glob_reader    arg_name=\${folder_name}
 Library             OperatingSystem
 

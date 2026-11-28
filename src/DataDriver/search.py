@@ -78,7 +78,7 @@ class VariableMatch:
     def __str__(self):
         if not self:
             return "<no match>"
-        items = "".join("[%s]" % i for i in self.item) if self.items else ""
+        items = "".join(f"[{i}]" for i in self.item) if self.items else ""
         return f"{self.identifier}{{{self.base}}}{items}"
 
 
@@ -192,10 +192,10 @@ class VariableSearcher:
     def _validate_end_state(self, state):
         if state == self.variable_state:
             incomplete = "".join(self.variable_chars)
-            raise VariableError("Variable '%s' was not closed properly." % incomplete)
+            raise VariableError(f"Variable '{incomplete}' was not closed properly.")
         if state == self.item_state:
             variable = "".join(self.variable_chars)
-            items = "".join("[%s]" % i for i in self.items)
+            items = "".join(f"[{i}]" for i in self.items)
             incomplete = "".join(self.item_chars)
             raise VariableError(
                 f"Variable item '{variable}{items}[{incomplete}' was not closed properly."

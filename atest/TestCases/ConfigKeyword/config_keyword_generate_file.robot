@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    2
 Library             OperatingSystem
 Library             DataDriver    dialect=excel    encoding=utf_8    config_keyword=Config
 

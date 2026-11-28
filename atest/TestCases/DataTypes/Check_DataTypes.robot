@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    7
 Library             DataDriver    encoding=utf8
 
 Test Template       Test

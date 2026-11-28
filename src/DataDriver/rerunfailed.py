@@ -1,10 +1,10 @@
-"""Pre-run modifier that excludes tests that run PASS last time.
-"""
+"""Pre-run modifier that excludes tests that run PASS last time."""
 
 import re
 from pathlib import Path
 
 from robot.api import ExecutionResult, ResultVisitor, SuiteVisitor  # type: ignore
+
 try:
     from robot.running.model import Variable  # type: ignore
 except ImportError:
@@ -34,7 +34,7 @@ class rerunfailed(SuiteVisitor):
             ]
 
     def has_no_tests(self, name):
-        r = re.compile(f'^{re.escape(f"{name}.")}.*$')
+        r = re.compile(f"^{re.escape(f'{name}.')}.*$")
         return not bool(list(filter(r.match, self._failed_tests)))
 
     def _suite_is_data_driven(self, suite):

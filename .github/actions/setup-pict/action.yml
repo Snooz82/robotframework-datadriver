@@ -1,0 +1,39 @@
+name: Set up PICT
+description: Build Microsoft PICT from source (cached) and put it on PATH.
+inputs:
+  version:
+    description: Git tag of https://github.com/microsoft/pict
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Cache PICT
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/pict-bin
+        key: pict-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+    - name: Build PICT ${{ inputs.version }}
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PICT_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        src="$RUNNER_TEMP/pict-src"
+        build="$RUNNER_TEMP/pict-build"
+        git clone --depth 1 --branch "$PICT_VERSION" https://github.com/microsoft/pict.git "$src"
+        cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release
+        cmake --build "$build" --config Release --parallel
+        bin=$(find "$build" -type f \( -name pict -o -name pict.exe \) | head -n 1)
+        if [ -z "$bin" ]; then echo "::error::pict binary not found in $build"; exit 1; fi
+        mkdir -p "$RUNNER_TEMP/pict-bin"
+        cp "$bin" "$RUNNER_TEMP/pict-bin/"
+    - name: Add PICT to PATH
+      shell: bash
+      run: echo "${{ runner.temp }}/pict-bin" >> "$GITHUB_PATH"
+    - name: Check PICT
+      shell: bash
+      run: |
+        printf 'A: 1, 2\nB: x, y\n' > "$RUNNER_TEMP/check.pict"
+        pict "$RUNNER_TEMP/check.pict"

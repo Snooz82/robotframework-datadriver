@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    3
 Documentation       Validate that file is handed if both reader_class and file are
 ...                 specified
 

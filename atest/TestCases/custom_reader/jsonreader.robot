@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    2
 Library             DataDriver    data.json
 
 Test Template       log vars

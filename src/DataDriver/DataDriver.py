@@ -18,7 +18,7 @@ import re
 import traceback
 from glob import glob
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union  # type: ignore
+from typing import Any  # type: ignore
 
 from robot.api.logger import console  # type: ignore
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
@@ -29,6 +29,7 @@ from robot.running.model import TestCase  # type: ignore
 from robot.utils.dotdict import DotDict  # type: ignore
 from robot.utils.importer import Importer  # type: ignore
 
+from . import __version__
 from .AbstractReaderClass import AbstractReaderClass  # type: ignore
 from .argument_utils import robot_options  # type: ignore
 from .ReaderConfig import (
@@ -50,8 +51,6 @@ from .utils import (  # type: ignore
     is_same_keyword,
     warn,
 )
-
-__version__ = "1.11.1"
 
 
 class DataDriver:
@@ -1337,6 +1336,7 @@ class DataDriver:
         P16: 40
 
     """
+
     # endregion
 
     ROBOT_LIBRARY_DOC_FORMAT = "reST"
@@ -1346,8 +1346,8 @@ class DataDriver:
 
     def __init__(
         self,
-        file: Optional[str] = None,
-        encoding: Union[Encodings, Any] = Encodings.cp1252,
+        file: str | None = None,
+        encoding: Encodings | Any = Encodings.cp1252,
         dialect: str = "Excel-EU",
         delimiter: str = ";",
         quotechar: str = '"',
@@ -1356,15 +1356,15 @@ class DataDriver:
         skipinitialspace: bool = False,
         lineterminator: str = "\r\n",
         *,
-        sheet_name: Union[str, int] = 0,
-        reader_class: Optional[Union[AbstractReaderClass, str]] = None,
+        sheet_name: str | int = 0,
+        reader_class: AbstractReaderClass | str | None = None,
         file_search_strategy: str = "PATH",
         file_regex: str = r"(?i)(.*?)(\.csv)",
-        include: Optional[str] = None,
-        exclude: Optional[str] = None,
+        include: str | None = None,
+        exclude: str | None = None,
         handle_template_tags: TagHandling = TagHandling.UnsetTags,
         listseperator: str = ",",
-        config_keyword: Optional[str] = None,
+        config_keyword: str | None = None,
         optimize_pabot: PabotOpt = PabotOpt.Equal,
         **kwargs: Any,
     ):
@@ -1507,7 +1507,7 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         self.reader_config = ReaderConfig(**self.config_dict)
         self.suite_name = None
         self.suite_source = None
-        self.template_test: Optional[TestCase] = None
+        self.template_test: TestCase | None = None
         self.template_keyword = None
         self.data_table = None
         self.data_table_dict = DotDict()
@@ -1868,20 +1868,24 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
             lineno=self.template_keyword.lineno,
         )
 
-    def _get_template_arguments(self) -> Union[List[Any], Dict[str, Any]]:
+    def _get_template_arguments(self) -> list[Any] | dict[str, Any]:
         is_rf_7 = isinstance(self.template_keyword.args, ArgumentSpec)
         try:
-            from robot.running.model import Argument    # handling new RF 7.0.1 #5000
+            from robot.running.model import Argument  # handling new RF 7.0.1 #5000
         except ImportError:
+
             class Argument(tuple):
                 def __new__(cls, name, value):
                     return tuple.__new__(cls, (name, value))
+
         if is_rf_7:
             keyword_arguments = []
             for arg in self.template_keyword.args:
                 arg_name = f"${{{arg.name}}}"
                 if arg_name in self.test_case_data.arguments:
-                    keyword_arguments.append(Argument(arg.name, self.test_case_data.arguments[arg_name]))
+                    keyword_arguments.append(
+                        Argument(arg.name, self.test_case_data.arguments[arg_name])
+                    )
                 elif arg.required:
                     raise ValueError(f"Unassigned requiered argument detected: {arg_name}.")
             return keyword_arguments

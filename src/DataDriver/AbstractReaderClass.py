@@ -12,9 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import re
 from abc import ABC, abstractmethod
-from re import compile
-from typing import List
 
 from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.utils import DotDict  # type: ignore
@@ -45,22 +44,22 @@ class AbstractReaderClass(ABC):
             setattr(self, key, value)
 
         self.test_case_column_id = None
-        self.arguments_column_ids: List = []
+        self.arguments_column_ids: list = []
         self.tags_column_id = None
         self.documentation_column_id = None
-        self.header: List = []
-        self.data_table: List[TestCaseData] = []
+        self.header: list = []
+        self.data_table: list[TestCaseData] = []
 
         self.TESTCASE_TABLE_NAME = ReaderConfig.TEST_CASE_TABLE_NAME
-        self.TEST_CASE_TABLE_PATTERN = compile(r"(?i)^(\*+\s*test ?cases?[\s*].*)")
-        self.TASK_TABLE_PATTERN = compile(r"(?i)^(\*+\s*tasks?[\s*].*)")
-        self.VARIABLE_PATTERN = compile(r"([$@&e]\{)(.*?)(\})")
-        self.TAGS_PATTERN = compile(r"(?i)(\[)(tags)(\])")
-        self.DOCUMENTATION_PATTERN = compile(r"(?i)(\[)(documentation)(\])")
-        self.LIT_EVAL_PATTERN = compile(r"e\{(.+)\}")
+        self.TEST_CASE_TABLE_PATTERN = re.compile(r"(?i)^(\*+\s*test ?cases?[\s*].*)")
+        self.TASK_TABLE_PATTERN = re.compile(r"(?i)^(\*+\s*tasks?[\s*].*)")
+        self.VARIABLE_PATTERN = re.compile(r"([$@&e]\{)(.*?)(\})")
+        self.TAGS_PATTERN = re.compile(r"(?i)(\[)(tags)(\])")
+        self.DOCUMENTATION_PATTERN = re.compile(r"(?i)(\[)(documentation)(\])")
+        self.LIT_EVAL_PATTERN = re.compile(r"e\{(.+)\}")
 
     @abstractmethod
-    def get_data_from_source(self) -> List[TestCaseData]:
+    def get_data_from_source(self) -> list[TestCaseData]:
         """This method must be implemented and return self.data_table ( a List[TestCaseData] )."""
 
     def _is_test_case_header(self, header_string: str):

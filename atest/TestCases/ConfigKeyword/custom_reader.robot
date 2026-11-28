@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    8
 Library             Collections
 Library             DataDriver    config_keyword=Config Reader
 

@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    4
 Library             DataDriver    file=generic_csv_reader.csv    reader_class=generic_csv_reader
 
 Test Template       Check Variables

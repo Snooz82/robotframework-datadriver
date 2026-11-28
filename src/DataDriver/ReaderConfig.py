@@ -13,7 +13,7 @@
 # limitations under the License.
 
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from robot.utils import DotDict  # type: ignore
 
@@ -25,24 +25,24 @@ class ReaderConfig:
 
     def __init__(
         self,
-        file: Optional[str] = None,
-        encoding: Optional[str] = None,
-        dialect: Optional[str] = None,
-        delimiter: Optional[str] = None,
-        quotechar: Optional[str] = None,
-        escapechar: Optional[str] = None,
-        doublequote: Optional[bool] = None,
-        skipinitialspace: Optional[bool] = None,
-        lineterminator: Optional[str] = None,
+        file: str | None = None,
+        encoding: str | None = None,
+        dialect: str | None = None,
+        delimiter: str | None = None,
+        quotechar: str | None = None,
+        escapechar: str | None = None,
+        doublequote: bool | None = None,
+        skipinitialspace: bool | None = None,
+        lineterminator: str | None = None,
         sheet_name: Any = None,
         reader_class: Any = None,
         file_search_strategy: str = "path",
-        file_regex: Optional[str] = None,
-        include: Optional[str] = None,
-        exclude: Optional[str] = None,
+        file_regex: str | None = None,
+        include: str | None = None,
+        exclude: str | None = None,
         handle_template_tags: TagHandling = TagHandling.UnsetTags,
-        list_separator: Optional[str] = ",",
-        config_keyword: Optional[str] = None,
+        list_separator: str | None = ",",
+        config_keyword: str | None = None,
         optimize_pabot: PabotOpt = PabotOpt.Equal,
         **kwargs,
     ):
@@ -72,9 +72,9 @@ class TestCaseData(DotDict):
     def __init__(
         self,
         test_case_name: str = "",
-        arguments: Optional[Dict] = None,
-        tags: Optional[List] = None,
-        documentation: Optional[str] = None,
+        arguments: dict | None = None,
+        tags: list | None = None,
+        documentation: str | None = None,
     ):
         super().__init__()
         self.test_case_name = test_case_name

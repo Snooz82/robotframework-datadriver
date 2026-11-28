@@ -1,0 +1,4 @@
+*** Test Cases ***;@{force};@{unset};@{default};@{notags};[Tags]
+Row With Own Tags;own,shared,suite_tag,tmpl_a,tmpl_b;own,shared,suite_tag,tmpl_a;own,shared;own,shared;own,shared
+Row Without Tags;suite_tag,tmpl_a,tmpl_b;suite_tag,tmpl_a;suite_tag,tmpl_a,tmpl_b;;
+Row With Template Tag;suite_tag,tmpl_a,tmpl_b;suite_tag,tmpl_a,tmpl_b;tmpl_b;tmpl_b;tmpl_b

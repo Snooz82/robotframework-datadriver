@@ -1,0 +1,8 @@
+*** Test Cases ***;${name};[Tags]
+T1;T1;smoke
+T2;T2;smoke,slow
+T3;T3;regression
+T4;T4;regression,slow
+T5;T5;smoke,regression
+T6;T6;
+T7;T7;other

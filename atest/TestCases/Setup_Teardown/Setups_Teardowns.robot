@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    3
 Library             DataDriver    encoding=utf8
 
 Suite Setup         Suite Start

@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    3
 Documentation       Check for backwards compatibility since first release required
 ...                 file_search_strategy to be None to prevent an exception on init
 

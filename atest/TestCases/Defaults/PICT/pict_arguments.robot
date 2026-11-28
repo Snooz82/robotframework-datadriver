@@ -1,4 +1,5 @@
 *** Settings ***
+Metadata            Expected Test Count    280
 Library             DataDriver    pict_arg.pict    pict_options=/o:3
 Library             Collections
 

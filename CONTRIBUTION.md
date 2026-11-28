@@ -7,17 +7,47 @@ Steps:
 - Clone the fork to you disk
 - in your terminal execute `python -m venv .venv` in the main folder of robotframework-datadriver
 - activate that virtual environment (unix: `source .venv/bin/activate`)
-- install all requirements `pip install -r dev-requirements.txt`
-- install DataDriver editable from source `pip install -e .`
+- install DataDriver editable from source together with all dev requirements `pip install -e ".[xls,dev]"`
+- all development actions are [invoke](https://www.pyinvoke.org/) tasks, see `invoke --list`:
+  - `invoke lint` (ruff check + format check), `invoke format` (apply ruff fixes and formatting)
+  - `invoke readme`, `invoke libdoc`, `invoke docs` (both)
+  - `invoke atest`, `invoke atest --pabot`
+  - `invoke build`, `invoke publish`, `invoke clean`
 
 ### ATests
 
-To run the acceptance tests, navigate to the `atest` folder and execute the `run_atest.sh` or `run_atest.bat`.
-There shall be 700 passed test cases. Lower or different numbers are failures.
+Run the acceptance tests with `invoke atest`.
+The data-driven PICT tests need the [pict](https://github.com/microsoft/pict) binary on `PATH`.
+
+The runner executes:
+
+- **main**: all suites in `atest/TestCases`, except the tags `performance`, `failing`, `filtered` and `scenario`
+  (and `rf7only` on Robot Framework 6).
+- **scenarios**: suites tagged `scenario` that need special command line options
+  (`DYNAMICTEST(S)`, `--include`/`--exclude`, `--rpa`, the `rerunfailed` prerunmodifier).
+  See `invoke atest --list`.
+
+After every run, `atest/count_checker.py` checks that each data-driven suite generated exactly the
+expected number of tests. Each suite declares that number in its settings:
+
+```robotframework
+*** Settings ***
+Metadata            Expected Test Count    12
+```
+
+A new suite without this metadata fails the check. Scenarios define their own expected counts in `run_atest.py`.
+
+Useful options: `--only main --only dynamictests`, `--no-scenarios`, `--verbose` (full robot output), `--outputdir`.
+
+Known bugs have tests that are excluded or reported as XFAIL. See `atest/KNOWN_ISSUES.md`.
 
 #### Pabot tests
 
-To run pabot tests, just run `run_atest_pabot.sh` .
-697 test cases shall pass. 3 are filtered and not executable with pabot.
-These test will take much longer than not parallel, due to the heavy overhead of Robot starting.
+`invoke atest --pabot` runs the main suites with
+`pabot --testlevelsplit --pabotlib --processes 4` and checks the counts on the merged output.
+Suites tagged `nopabot` are excluded.
 
+### CI
+
+`.github/workflows/tests.yml` runs the same invoke tasks: `lint`, `build`, `docs` and `atest` on
+Ubuntu and Windows for all supported Python and Robot Framework versions, plus pabot runs.
