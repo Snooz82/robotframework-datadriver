@@ -11,7 +11,6 @@ When you fix an issue, remove its marker. A known issue that starts passing is r
 
 | # | Issue | Test | Marker |
 |---|-------|------|--------|
-| 2 | `.tsv` files are not read without `reader_class=csv_reader`: the reader is chosen by file extension and there is no `tsv_reader`. The docs say "CSV / TSV". | `TestCases/CSV_Options/tsv_without_reader_class.robot` | `failing` |
 | 8 | With pabot, the config keyword runs in the dispatching process, but DataDriver removes that process's suite teardown, so files the keyword creates are never deleted (`ConfigKeyword/*test321.csv`). | `TestCases/ConfigKeyword/config_keyword_generate_file.robot` | gitignored |
 
 Other findings, not covered by a test yet:

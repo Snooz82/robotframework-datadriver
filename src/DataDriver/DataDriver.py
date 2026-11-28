@@ -710,6 +710,14 @@ class DataDriver:
     Dialect <#file-encoding-and-csv-dialect>`__ settings you may configure which
     structure your data source has.
 
+    DataDriver selects the reader by the file extension and there is no reader for ``.tsv``.
+    To read a tab separated file with the extension ``.tsv``, set the csv reader and the dialect:
+
+    .. code :: robotframework
+
+        *** Settings ***
+        Library    DataDriver    file=my_data.tsv    reader_class=csv_reader    dialect=excel-tab
+
 
     XLS / XLSX Files
     ~~~~~~~~~~~~~~~~
