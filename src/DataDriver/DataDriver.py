@@ -1828,13 +1828,9 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
                 self._add_test_list_to_pabot_queue(pabotlib, process_test_list)
 
     def _add_test_list_to_pabot_queue(self, pabotlib, test_list):
-        test_names = [f"{self.suite_name}.{test.name}" for test in test_list]
-        pabot_string = "|".join(
-            [name.replace("\\", "\\\\").replace("|", "\\|") for name in test_names]
-        )
         pabotlib.run_keyword(
             "add_suite_to_execution_queue",
-            [self.suite_name, [f"DYNAMICTESTS:{pabot_string}"]],
+            [self.suite_name, [self._dynamic_tests_variable(test_list)]],
             {},
         )
 
@@ -1842,9 +1838,21 @@ When DataDriver is used together with Pabot, it optimizes the ``--testlevelsplit
         for test in test_list:
             pabotlib.run_keyword(
                 "add_suite_to_execution_queue",
-                [self.suite_name, [f"DYNAMICTEST:{self.suite_name}.{test.name}"]],
+                [self.suite_name, [self._dynamic_tests_variable([test])]],
                 {},
             )
+
+    def _dynamic_tests_variable(self, test_list) -> str:
+        """``--variable`` value that selects the given tests in a pabot worker.
+
+        Names are escaped and joined with ``|``. A final ``|`` is appended: pabot hands the
+        variable over in an argument file and Robot Framework strips whitespace at the end
+        of its lines, which would cut trailing whitespace of the last test name. The empty
+        last entry matches no test.
+        """
+        test_names = [f"{self.suite_name}.{test.name}" for test in test_list]
+        escaped = [name.replace("\\", "\\\\").replace("|", "\\|") for name in test_names]
+        return f"DYNAMICTESTS:{'|'.join(escaped)}|"
 
     def _get_template_keyword(self, suite):
         template = self.template_test.template
