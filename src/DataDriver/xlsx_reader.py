@@ -51,10 +51,8 @@ class xlsx_reader(AbstractReaderClass):
         that name, an integer value is used as index (0 is the first sheet).
         """
         sheet = self.sheet_name
-        if (
-            isinstance(sheet, str)
-            and sheet.strip().isdigit()
-            and sheet not in pd.ExcelFile(self.file).sheet_names
-        ):
-            return int(sheet)
+        if isinstance(sheet, str) and sheet.strip().isdigit():
+            with pd.ExcelFile(self.file) as workbook:  # closed again, no file lock on Windows
+                if sheet not in workbook.sheet_names:
+                    return int(sheet)
         return sheet
