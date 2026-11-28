@@ -7,5 +7,5 @@ Run 5;False
 Run 6;True
 Run 7;False
 Run 8;False
-Run 9;True
+Run 9 | Pipe;True
 Run 10;False
