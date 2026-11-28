@@ -1167,6 +1167,11 @@ class DataDriver:
 
     It is also possible to set the variable @{DYNAMICTESTS} as a list variable from i.e. python code.
 
+    **Note:** DataDriver uses ``${DYNAMICTEST}`` and ``${DYNAMICTESTS}`` internally to hand over
+    the selected tests to the pabot processes. If you set one of them yourself, DataDriver does not
+    distribute the tests of that suite with ``pabot --testlevelsplit``; they are executed in one process.
+    Use tags to select tests if you want to run them in parallel.
+
 
     Re-run failed test cases:
     ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1189,6 +1194,8 @@ class DataDriver:
         robot --output original.xml tests                                                    # first execute all tests
         robot --prerunmodifier DataDriver.rerunfailed:original.xml --output rerun.xml tests  # then re-execute failing
         rebot --merge original.xml rerun.xml                                                 # finally merge results
+
+    This also works with ``pabot --testlevelsplit``: the failed tests are distributed to the pabot processes.
 
 
     Be aware, that in this case it is not allowed to use "``:``" as character in the original output file path.
