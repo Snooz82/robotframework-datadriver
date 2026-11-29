@@ -63,3 +63,13 @@ When coverage improves, raise `fail_under`; the report prints a hint.
 Ubuntu and Windows for all supported Python versions and Robot Framework minor versions
 (not every combination), plus pabot runs. A final job combines the coverage of all jobs and fails below
 `fail_under`.
+
+### Release
+
+1. Set `__version__` in `src/DataDriver/__init__.py` (flit reads the version from there) and run
+   `invoke docs`, so Readme and libdoc show the new version. Commit and merge to `main`.
+2. `invoke publish` builds sdist and wheel with flit and uploads them to PyPI after a confirmation
+   (`invoke publish --repository testpypi` for a test upload, the repository must be in `~/.pypirc`).
+   Credentials come from `~/.pypirc`, the keyring or `FLIT_USERNAME`/`FLIT_PASSWORD`
+   (for an API token the username is `__token__`); otherwise flit asks for them.
+3. Tag the release commit with the version (e.g. `1.12.0`) and create the GitHub release.
