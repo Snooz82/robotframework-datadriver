@@ -28,6 +28,7 @@ from robot.libraries.BuiltIn import BuiltIn  # type: ignore
 from robot.model.tags import Tags  # type: ignore
 from robot.model.testsuite import TestSuite  # type: ignore
 from robot.running.model import Argument, TestCase  # type: ignore
+from robot.utils import escape  # type: ignore
 from robot.utils.dotdict import DotDict  # type: ignore
 from robot.utils.importer import Importer  # type: ignore
 from robot.variables import Variables, search_variable  # type: ignore
@@ -1619,7 +1620,10 @@ see section *Pabot and DataDriver* in the introduction.
                     f'  File "{self.reader_config.file}", line {exception.row if hasattr(exception, "row") else "0"}'  # type: ignore
                 )
             debug(traceback.format_exc())
-            raise exception
+            # Robot logs listener errors but still runs the unmodified template.
+            # Pass the message literally, even if it contains Robot variable syntax.
+            suite.setup = {"name": "BuiltIn.Fail", "args": [escape(f"DataDriver: {exception}")]}
+            raise
 
     def _start_test(self, test: TestCase, *_):
         BuiltIn().set_test_variable(

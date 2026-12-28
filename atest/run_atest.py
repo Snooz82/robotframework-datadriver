@@ -57,6 +57,8 @@ class Step:
     """Tests must be spread over at least this many pabot queue items (tag pabot-queue:<n>)."""
     expected_errors: list[str] = field(default_factory=list)
     """Texts that must be contained in the execution errors of the output (e.g. listener errors)."""
+    expected_setup_failure: str = ""
+    """Text that must appear in the failed suite setup message."""
 
 
 @dataclass
@@ -186,6 +188,24 @@ SCENARIOS: list[Scenario] = [
         ],
     ),
     Scenario(
+        "startup_failure",
+        "A DataDriver start error fails the suite setup before the template can run",
+        [
+            Step(
+                ["--variable", f"CONFIG:{config}", "--output", f"{case}.xml"],
+                [_s("startup_failure.robot")],
+                {_s("startup_failure.robot"): 1},
+                expected_failed=1,
+                expected_setup_failure=message,
+            )
+            for case, config, message in [
+                ("missing_keyword", "Missing Config", "No keyword with name 'Missing Config' found"),
+                ("failing_keyword", "Fail Config", "Invalid value for ${topping}"),
+                ("missing_file", "", "missing.csv but file does not exist"),
+            ]
+        ],
+    ),
+    Scenario(
         "optimize_pabot_override",
         "${DATADRIVER_OPTIMIZE_PABOT} overrides optimize_pabot of the Library import",
         [
@@ -197,7 +217,7 @@ SCENARIOS: list[Scenario] = [
                 pabot=True,
                 min_pabot_queues=6,
             ),
-            # invalid value: DataDriver fails, the template test is not replaced and fails
+            # invalid value: DataDriver fails the suite setup
             Step(
                 ["--variable", "DATADRIVER_OPTIMIZE_PABOT:Binery", "--output", "invalid.xml"],
                 [_s("optimize_pabot_override.robot")],
@@ -480,6 +500,16 @@ def run_scenario(scenario: Scenario, args, outroot: Path) -> bool:
         if not step.rebot and rc != step.expected_failed:
             print(f"  FAIL step {index}: expected rc={step.expected_failed}, got rc={rc}")
             ok = False
+        if step.expected_setup_failure:
+            from robot.api import ExecutionResult
+
+            setup = ExecutionResult(str(output)).suite.setup
+            if not setup.failed or step.expected_setup_failure not in setup.message:
+                print(
+                    f"  FAIL step {index}: expected setup failure containing "
+                    f"{step.expected_setup_failure!r}, got {setup.status}: {setup.message}"
+                )
+                ok = False
         if step.expected_errors:
             errors = _execution_errors(output)
             for expected_error in step.expected_errors:
